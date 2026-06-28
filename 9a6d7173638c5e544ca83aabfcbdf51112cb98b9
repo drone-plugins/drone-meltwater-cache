@@ -1,0 +1,74 @@
+internal/plugin/autodetect/auto_detect_util.go
+  c5116677-f913-4bd9-9dfa-b85554882366 9,13-16,75-78,81-84,87-90,108-109,113-131,135-145,147-150,176-183,212-250
+  human 184-185,251-252
+internal/plugin/autodetect/auto_detect_util_test.go
+  c5116677-f913-4bd9-9dfa-b85554882366 4-5,134,145,203-358
+---
+{
+  "attestations": [
+    {
+      "entries": [
+        {
+          "accepted_lines": 100,
+          "added_lines": 105,
+          "deleted_lines": 11,
+          "hash": "c5116677-f913-4bd9-9dfa-b85554882366",
+          "lines": "9,13-16,75-78,81-84,87-90,108-109,113-131,135-145,147-150,176-183,212-250",
+          "overridden_lines": 0
+        },
+        {
+          "accepted_lines": 4,
+          "added_lines": 4,
+          "deleted_lines": 0,
+          "hash": "human",
+          "lines": "184-185,251-252",
+          "overridden_lines": 0
+        }
+      ],
+      "file": "internal/plugin/autodetect/auto_detect_util.go"
+    },
+    {
+      "entries": [
+        {
+          "accepted_lines": 160,
+          "added_lines": 160,
+          "deleted_lines": 17,
+          "hash": "c5116677-f913-4bd9-9dfa-b85554882366",
+          "lines": "4-5,134,145,203-358",
+          "overridden_lines": 0
+        }
+      ],
+      "file": "internal/plugin/autodetect/auto_detect_util_test.go"
+    }
+  ],
+  "base_commit_sha": "a350d75bed6d470c044ad3e0b8e4d4075a5deb4e",
+  "branch": "CI-16621-cache-intelligence-with-multi-project-repos-net",
+  "commit_sha": "9a6d7173638c5e544ca83aabfcbdf51112cb98b9",
+  "commit_time": "2026-06-29T02:23:41+05:30",
+  "commit_type": "direct_commit",
+  "harness_aidlc_version": "1.4.21",
+  "prompts": {
+    "c5116677-f913-4bd9-9dfa-b85554882366": {
+      "accepted_lines": 260,
+      "agent_id": {
+        "id": "c5116677-f913-4bd9-9dfa-b85554882366",
+        "model": "grok-build-0.1",
+        "tool": "cursor"
+      },
+      "human_author": "satyakota04 <satyakiran.kota@harness.io>",
+      "overriden_lines": 0,
+      "total_additions": 265,
+      "total_deletions": 28
+    },
+    "human": {
+      "accepted_lines": 4,
+      "agent_id": null,
+      "human_author": "satyakota04 <satyakiran.kota@harness.io>",
+      "overriden_lines": 0,
+      "total_additions": 4,
+      "total_deletions": 0
+    }
+  },
+  "repo": "https://github.com/drone-plugins/drone-meltwater-cache",
+  "schema_version": "authorship/3.0.0"
+}
