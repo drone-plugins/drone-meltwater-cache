@@ -1,0 +1,89 @@
+storage/backend/s3/s3_unit_test.go
+  accurate-freeze 4,6,8-13,15,21,446-726
+storage/backend/s3/s3.go
+  accurate-freeze 8,97-106,108,136-150,156,183-194
+  human 107,109-110
+storage/backend/s3/s3_test.go
+  accurate-freeze 62-77,145-168
+---
+{
+  "attestations": [
+    {
+      "entries": [
+        {
+          "accepted_lines": 291,
+          "added_lines": 291,
+          "deleted_lines": 3,
+          "hash": "accurate-freeze",
+          "lines": "4,6,8-13,15,21,446-726",
+          "overridden_lines": 0
+        }
+      ],
+      "file": "storage/backend/s3/s3_unit_test.go"
+    },
+    {
+      "entries": [
+        {
+          "accepted_lines": 40,
+          "added_lines": 43,
+          "deleted_lines": 0,
+          "hash": "accurate-freeze",
+          "lines": "8,97-106,108,136-150,156,183-194",
+          "overridden_lines": 0
+        },
+        {
+          "accepted_lines": 3,
+          "added_lines": 3,
+          "deleted_lines": 5,
+          "hash": "human",
+          "lines": "107,109-110",
+          "overridden_lines": 0
+        }
+      ],
+      "file": "storage/backend/s3/s3.go"
+    },
+    {
+      "entries": [
+        {
+          "accepted_lines": 40,
+          "added_lines": 40,
+          "deleted_lines": 2,
+          "hash": "accurate-freeze",
+          "lines": "62-77,145-168",
+          "overridden_lines": 0
+        }
+      ],
+      "file": "storage/backend/s3/s3_test.go"
+    }
+  ],
+  "base_commit_sha": "83d0dd658c794881c47469a30f0e4fe5f06e7104",
+  "branch": "CI-24370-s3-checksum-trailer-fix",
+  "commit_sha": "f75c8b81abe4c22b25b7f9a9c302dcca89d08164",
+  "commit_time": "2026-09-08T14:47:37+05:30",
+  "commit_type": "direct_commit",
+  "harness_aidlc_version": "1.4.32",
+  "prompts": {
+    "accurate-freeze": {
+      "accepted_lines": 371,
+      "agent_id": {
+        "id": "accurate-freeze",
+        "model": "unknown",
+        "tool": "windsurf"
+      },
+      "human_author": "satyakota04 <satyakiran.kota@harness.io>",
+      "overriden_lines": 0,
+      "total_additions": 374,
+      "total_deletions": 5
+    },
+    "human": {
+      "accepted_lines": 3,
+      "agent_id": null,
+      "human_author": "satyakota04 <satyakiran.kota@harness.io>",
+      "overriden_lines": 0,
+      "total_additions": 3,
+      "total_deletions": 5
+    }
+  },
+  "repo": "https://github.com/drone-plugins/drone-meltwater-cache",
+  "schema_version": "authorship/3.0.0"
+}
