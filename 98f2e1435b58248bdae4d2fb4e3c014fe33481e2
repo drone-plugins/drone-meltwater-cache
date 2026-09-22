@@ -1,0 +1,179 @@
+docker/Dockerfile.rootless.linux.amd64
+  38e15fff-907f-4283-9874-c3cd9035001d 1
+  human 1
+docker/Dockerfile.rootless.linux.arm64
+  38e15fff-907f-4283-9874-c3cd9035001d 1
+  human 1
+go.mod
+  38e15fff-907f-4283-9874-c3cd9035001d 96
+  human 96
+docker/Dockerfile.linux.amd64
+  38e15fff-907f-4283-9874-c3cd9035001d 1
+  human 1
+.drone.yml
+  38e15fff-907f-4283-9874-c3cd9035001d 35,44,251,259,306,314,360,407,483
+  human 35,44,251,259,306,314,360,407,483
+docker/Dockerfile.linux.arm64
+  38e15fff-907f-4283-9874-c3cd9035001d 1
+  human 1
+---
+{
+  "attestations": [
+    {
+      "entries": [
+        {
+          "accepted_lines": 1,
+          "added_lines": 1,
+          "deleted_lines": 1,
+          "hash": "38e15fff-907f-4283-9874-c3cd9035001d",
+          "lines": "1",
+          "overridden_lines": 0
+        },
+        {
+          "accepted_lines": 0,
+          "added_lines": 0,
+          "deleted_lines": 1,
+          "hash": "human",
+          "lines": "1",
+          "overridden_lines": 0
+        }
+      ],
+      "file": "docker/Dockerfile.rootless.linux.amd64"
+    },
+    {
+      "entries": [
+        {
+          "accepted_lines": 1,
+          "added_lines": 1,
+          "deleted_lines": 1,
+          "hash": "38e15fff-907f-4283-9874-c3cd9035001d",
+          "lines": "1",
+          "overridden_lines": 0
+        },
+        {
+          "accepted_lines": 0,
+          "added_lines": 0,
+          "deleted_lines": 1,
+          "hash": "human",
+          "lines": "1",
+          "overridden_lines": 0
+        }
+      ],
+      "file": "docker/Dockerfile.rootless.linux.arm64"
+    },
+    {
+      "entries": [
+        {
+          "accepted_lines": 1,
+          "added_lines": 1,
+          "deleted_lines": 1,
+          "hash": "38e15fff-907f-4283-9874-c3cd9035001d",
+          "lines": "96",
+          "overridden_lines": 0
+        },
+        {
+          "accepted_lines": 0,
+          "added_lines": 0,
+          "deleted_lines": 1,
+          "hash": "human",
+          "lines": "96",
+          "overridden_lines": 0
+        }
+      ],
+      "file": "go.mod"
+    },
+    {
+      "entries": [
+        {
+          "accepted_lines": 1,
+          "added_lines": 1,
+          "deleted_lines": 1,
+          "hash": "38e15fff-907f-4283-9874-c3cd9035001d",
+          "lines": "1",
+          "overridden_lines": 0
+        },
+        {
+          "accepted_lines": 0,
+          "added_lines": 0,
+          "deleted_lines": 1,
+          "hash": "human",
+          "lines": "1",
+          "overridden_lines": 0
+        }
+      ],
+      "file": "docker/Dockerfile.linux.amd64"
+    },
+    {
+      "entries": [
+        {
+          "accepted_lines": 9,
+          "added_lines": 9,
+          "deleted_lines": 9,
+          "hash": "38e15fff-907f-4283-9874-c3cd9035001d",
+          "lines": "35,44,251,259,306,314,360,407,483",
+          "overridden_lines": 0
+        },
+        {
+          "accepted_lines": 0,
+          "added_lines": 0,
+          "deleted_lines": 9,
+          "hash": "human",
+          "lines": "35,44,251,259,306,314,360,407,483",
+          "overridden_lines": 0
+        }
+      ],
+      "file": ".drone.yml"
+    },
+    {
+      "entries": [
+        {
+          "accepted_lines": 1,
+          "added_lines": 1,
+          "deleted_lines": 1,
+          "hash": "38e15fff-907f-4283-9874-c3cd9035001d",
+          "lines": "1",
+          "overridden_lines": 0
+        },
+        {
+          "accepted_lines": 0,
+          "added_lines": 0,
+          "deleted_lines": 1,
+          "hash": "human",
+          "lines": "1",
+          "overridden_lines": 0
+        }
+      ],
+      "file": "docker/Dockerfile.linux.arm64"
+    }
+  ],
+  "base_commit_sha": "c5dc232abd4f8555bd667238f767f157c80b6a95",
+  "branch": "fix/vuln-remediation-2026-09-22",
+  "commit_sha": "98f2e1435b58248bdae4d2fb4e3c014fe33481e2",
+  "commit_time": "2026-09-22T15:59:22+05:30",
+  "commit_type": "direct_commit",
+  "harness_aidlc_version": "1.4.32",
+  "prompts": {
+    "38e15fff-907f-4283-9874-c3cd9035001d": {
+      "accepted_lines": 14,
+      "agent_id": {
+        "id": "38e15fff-907f-4283-9874-c3cd9035001d",
+        "model": "grok-4.6",
+        "tool": "cursor"
+      },
+      "human_author": "satyakota04 <satyakiran.kota@harness.io>",
+      "overriden_lines": 0,
+      "total_additions": 14,
+      "total_deletions": 14
+    },
+    "human": {
+      "accepted_lines": 0,
+      "agent_id": null,
+      "human_author": "satyakota04 <satyakiran.kota@harness.io>",
+      "overriden_lines": 0,
+      "total_additions": 0,
+      "total_deletions": 14
+    }
+  },
+  "repo": "https://github.com/drone-plugins/drone-meltwater-cache",
+  "schema_version": "authorship/3.0.0"
+}
