@@ -1,0 +1,53 @@
+go.sum
+  human 1-8,11-22,39-46,89-90,94-95,99-105,108-109,127-128,131-134,150-151,156-157,168-187,189-190,192-197,203-204,206-207,209-212,214-227
+go.mod
+  human 4,22-24,28-31,33-34,37-39,54,56-57,59,64,66-67,71,73,76-93,96
+---
+{
+  "attestations": [
+    {
+      "entries": [
+        {
+          "accepted_lines": 101,
+          "added_lines": 101,
+          "deleted_lines": 157,
+          "hash": "human",
+          "lines": "1-8,11-22,39-46,89-90,94-95,99-105,108-109,127-128,131-134,150-151,156-157,168-187,189-190,192-197,203-204,206-207,209-212,214-227",
+          "overridden_lines": 0
+        }
+      ],
+      "file": "go.sum"
+    },
+    {
+      "entries": [
+        {
+          "accepted_lines": 41,
+          "added_lines": 41,
+          "deleted_lines": 29,
+          "hash": "human",
+          "lines": "4,22-24,28-31,33-34,37-39,54,56-57,59,64,66-67,71,73,76-93,96",
+          "overridden_lines": 0
+        }
+      ],
+      "file": "go.mod"
+    }
+  ],
+  "base_commit_sha": "99c4b01475c0521b1b3c96bc137ec56c52f36c09",
+  "branch": "fix/vuln-remediation-2026-09-22",
+  "commit_sha": "c5dc232abd4f8555bd667238f767f157c80b6a95",
+  "commit_time": "2026-09-22T15:56:39+05:30",
+  "commit_type": "direct_commit",
+  "harness_aidlc_version": "1.4.32",
+  "prompts": {
+    "human": {
+      "accepted_lines": 142,
+      "agent_id": null,
+      "human_author": "satyakota04 <satyakiran.kota@harness.io>",
+      "overriden_lines": 0,
+      "total_additions": 142,
+      "total_deletions": 186
+    }
+  },
+  "repo": "https://github.com/drone-plugins/drone-meltwater-cache",
+  "schema_version": "authorship/3.0.0"
+}
