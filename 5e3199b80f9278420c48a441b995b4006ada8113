@@ -1,0 +1,74 @@
+storage/backend/gcs/gcs.go
+  21a63f01-5280-4c8c-92a3-388620966294 6,180
+  human 179
+storage/backend/gcs/gcs_test.go
+  21a63f01-5280-4c8c-92a3-388620966294 59-63
+---
+{
+  "attestations": [
+    {
+      "entries": [
+        {
+          "accepted_lines": 2,
+          "added_lines": 2,
+          "deleted_lines": 0,
+          "hash": "21a63f01-5280-4c8c-92a3-388620966294",
+          "lines": "6,180",
+          "overridden_lines": 0
+        },
+        {
+          "accepted_lines": 0,
+          "added_lines": 0,
+          "deleted_lines": 1,
+          "hash": "human",
+          "lines": "179",
+          "overridden_lines": 0
+        }
+      ],
+      "file": "storage/backend/gcs/gcs.go"
+    },
+    {
+      "entries": [
+        {
+          "accepted_lines": 5,
+          "added_lines": 5,
+          "deleted_lines": 1,
+          "hash": "21a63f01-5280-4c8c-92a3-388620966294",
+          "lines": "59-63",
+          "overridden_lines": 0
+        }
+      ],
+      "file": "storage/backend/gcs/gcs_test.go"
+    }
+  ],
+  "base_commit_sha": "8cfa0f380778c97549771b2e9d92580d92dfa172",
+  "branch": "CI-25043-gcs-exists-wrapped-error",
+  "commit_sha": "5e3199b80f9278420c48a441b995b4006ada8113",
+  "commit_time": "2026-10-01T14:45:30+05:30",
+  "commit_type": "direct_commit",
+  "harness_aidlc_version": "1.4.34",
+  "prompts": {
+    "21a63f01-5280-4c8c-92a3-388620966294": {
+      "accepted_lines": 7,
+      "agent_id": {
+        "id": "21a63f01-5280-4c8c-92a3-388620966294",
+        "model": "claude-sonnet-5-5",
+        "tool": "claude"
+      },
+      "human_author": "satyakota04 <satyakiran.kota@harness.io>",
+      "overriden_lines": 0,
+      "total_additions": 7,
+      "total_deletions": 1
+    },
+    "human": {
+      "accepted_lines": 0,
+      "agent_id": null,
+      "human_author": "satyakota04 <satyakiran.kota@harness.io>",
+      "overriden_lines": 0,
+      "total_additions": 0,
+      "total_deletions": 1
+    }
+  },
+  "repo": "https://github.com/drone-plugins/drone-meltwater-cache",
+  "schema_version": "authorship/3.0.0"
+}
