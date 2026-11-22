@@ -217,6 +217,26 @@ func detectDirectoriesToCache(skipPrepare, forceNpmPackageJSON bool) ([]string, 
 			preparer:            newCargoPreparer(),
 			additionalCacheDirs: cargoCacheDirs,
 		},
+		{
+			globToDetect:        "ccache.conf",
+			tool:                "ccache",
+			preparer:            newCcachePreparer(),
+			additionalCacheDirs: ccacheAdditionalDirs,
+		},
+		// CMake ccache modules, matched case-insensitively: ccache.cmake, Ccache.cmake, CCache.cmake.
+		{
+			globToDetect:        "[cC][cC][aA][cC][hH][eE].cmake",
+			tool:                "ccache",
+			preparer:            newCcachePreparer(),
+			additionalCacheDirs: ccacheAdditionalDirs,
+		},
+		// Prefixed modules such as EnableCcache.cmake or FindCCache.cmake; [^sS] keeps sccache modules out.
+		{
+			globToDetect:        "*[^sS][cC][cC][aA][cC][hH][eE].cmake",
+			tool:                "ccache",
+			preparer:            newCcachePreparer(),
+			additionalCacheDirs: ccacheAdditionalDirs,
+		},
 	}
 
 	var directoriesToCache []string
