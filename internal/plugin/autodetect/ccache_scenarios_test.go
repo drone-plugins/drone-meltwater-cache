@@ -21,9 +21,11 @@ func TestScenario_Ccache_Detection(t *testing.T) {
 		{"nestedModule", []string{"cmake/ccache.cmake"}, 0},
 		{"deep", []string{"a/b/ccache.conf"}, -1},
 		{"genericManifest", []string{"CMakeLists.txt"}, 0},
-		{"makefileFallback", []string{"Makefile"}, 0},
+		{"makefileExcluded", []string{"Makefile"}, -1},
+		{"gnuMakefileExcluded", []string{"GNUmakefile"}, -1},
+		{"lowercaseMakefileExcluded", []string{"makefile"}, -1},
 		{"moduleBeforeCmakeLists", []string{"CMakeLists.txt", "cmake/Ccache.cmake"}, 1},
-		{"cmakeListsBeforeMakefile", []string{"Makefile", "CMakeLists.txt"}, 1},
+		{"cmakeListsIgnoresMakefile", []string{"Makefile", "CMakeLists.txt"}, 1},
 		{"precedence", []string{"ccache.cmake", "app/ccache.conf"}, 1},
 		{"rootFirst", []string{"ccache.conf", "app/ccache.conf"}, 0},
 		{"siblings", []string{"a/ccache.conf", "b/ccache.conf"}, 1},
@@ -51,7 +53,7 @@ func TestScenario_Ccache_Detection(t *testing.T) {
 				return
 			}
 			test.Equals(t, []string{"ccache"}, tools)
-			test.Equals(t, ccacheShards(filepath.Join(root, ".cache", "ccache")), dirs)
+			test.Equals(t, []string{filepath.Join(root, ".cache", "ccache")}, dirs)
 			test.Equals(t, fmt.Sprintf("%x", md5.Sum([]byte(fmt.Sprintf("signal-%d", tc.selected)))), key)
 		})
 	}
@@ -99,7 +101,7 @@ func TestScenario_Ccache_Mixed(t *testing.T) {
 	mixedDirs, mixedTools, key, err := DetectDirectoriesToCache(false)
 	test.Ok(t, err)
 	test.Equals(t, append(tools, "ccache"), mixedTools)
-	test.Equals(t, append(dirs, ccacheShards(filepath.Join(root, ".cache", "ccache"))...), mixedDirs)
+	test.Equals(t, append(dirs, filepath.Join(root, ".cache", "ccache")), mixedDirs)
 	test.Equals(t, baseline+fmt.Sprintf("%x", md5.Sum([]byte("signal"))), key)
 }
 
@@ -111,4 +113,20 @@ func TestScenario_Ccache_SkipPrepare(t *testing.T) {
 	test.Equals(t, 0, len(dirs))
 	test.Equals(t, 0, len(tools))
 	test.Equals(t, "", key)
+}
+
+func TestScenario_Ccache_GolangWithMakefileDoesNotTriggerCcache(t *testing.T) {
+	root := ccacheWorkspace(t)
+	t.Setenv("GOCACHE", filepath.Join(root, "go-cache"))
+	ccacheWrite(t, "go.mod", "module tailscale.com\n\ngo 1.23\n")
+	baselineDirs, baselineTools, baselineKey, err := DetectDirectoriesToCache(false)
+	test.Ok(t, err)
+	test.Equals(t, []string{"golang"}, baselineTools)
+
+	ccacheWrite(t, "Makefile", "build:\n\tgo build ./...\n")
+	dirs, tools, key, err := DetectDirectoriesToCache(false)
+	test.Ok(t, err)
+	test.Equals(t, baselineTools, tools)
+	test.Equals(t, baselineDirs, dirs)
+	test.Equals(t, baselineKey, key)
 }

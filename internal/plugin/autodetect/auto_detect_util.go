@@ -218,37 +218,28 @@ func detectDirectoriesToCache(skipPrepare, forceNpmPackageJSON bool) ([]string, 
 			additionalCacheDirs: cargoCacheDirs,
 		},
 		{
-			globToDetect:        "ccache.conf",
-			tool:                "ccache",
-			preparer:            newCcachePreparer(),
-			additionalCacheDirs: ccacheAdditionalDirs,
+			globToDetect: "ccache.conf",
+			tool:         "ccache",
+			preparer:     newCcachePreparer(),
 		},
 		// CMake ccache modules, matched case-insensitively: ccache.cmake, Ccache.cmake, CCache.cmake.
 		{
-			globToDetect:        "[cC][cC][aA][cC][hH][eE].cmake",
-			tool:                "ccache",
-			preparer:            newCcachePreparer(),
-			additionalCacheDirs: ccacheAdditionalDirs,
+			globToDetect: "[cC][cC][aA][cC][hH][eE].cmake",
+			tool:         "ccache",
+			preparer:     newCcachePreparer(),
 		},
 		// Prefixed modules such as EnableCcache.cmake or FindCCache.cmake; [^sS] keeps sccache modules out.
 		{
-			globToDetect:        "*[^sS][cC][cC][aA][cC][hH][eE].cmake",
-			tool:                "ccache",
-			preparer:            newCcachePreparer(),
-			additionalCacheDirs: ccacheAdditionalDirs,
+			globToDetect: "*[^sS][cC][cC][aA][cC][hH][eE].cmake",
+			tool:         "ccache",
+			preparer:     newCcachePreparer(),
 		},
-		// Fallback for plain C/C++ repos that already invoke ccache via launcher or PATH without a ccache config/module.
+		// Fallback for plain CMake C/C++ repos that already invoke ccache via launcher or PATH without a ccache config/module.
+		// Generic task-runner files such as Makefile are intentionally excluded because non-C/C++ repos commonly use them.
 		{
-			globToDetect:        "CMakeLists.txt",
-			tool:                "ccache",
-			preparer:            newCcachePreparer(),
-			additionalCacheDirs: ccacheAdditionalDirs,
-		},
-		{
-			globToDetect:        "Makefile",
-			tool:                "ccache",
-			preparer:            newCcachePreparer(),
-			additionalCacheDirs: ccacheAdditionalDirs,
+			globToDetect: "CMakeLists.txt",
+			tool:         "ccache",
+			preparer:     newCcachePreparer(),
 		},
 		{
 			globToDetect:       "vcpkg.json",
