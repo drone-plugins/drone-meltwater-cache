@@ -217,6 +217,56 @@ func detectDirectoriesToCache(skipPrepare, forceNpmPackageJSON bool) ([]string, 
 			preparer:            newCargoPreparer(),
 			additionalCacheDirs: cargoCacheDirs,
 		},
+		{
+			globToDetect: "ccache.conf",
+			tool:         "ccache",
+			preparer:     newCcachePreparer(),
+		},
+		// CMake ccache modules, matched case-insensitively: ccache.cmake, Ccache.cmake, CCache.cmake.
+		{
+			globToDetect: "[cC][cC][aA][cC][hH][eE].cmake",
+			tool:         "ccache",
+			preparer:     newCcachePreparer(),
+		},
+		// Prefixed modules such as EnableCcache.cmake or FindCCache.cmake; [^sS] keeps sccache modules out.
+		{
+			globToDetect: "*[^sS][cC][cC][aA][cC][hH][eE].cmake",
+			tool:         "ccache",
+			preparer:     newCcachePreparer(),
+		},
+		// Fallback for plain CMake C/C++ repos that already invoke ccache via launcher or PATH without a ccache config/module.
+		// Generic task-runner files such as Makefile are intentionally excluded because non-C/C++ repos commonly use them.
+		{
+			globToDetect: "CMakeLists.txt",
+			tool:         "ccache",
+			preparer:     newCcachePreparer(),
+		},
+		{
+			globToDetect:       "vcpkg.json",
+			tool:               "vcpkg",
+			preparer:           newVcpkgPreparer(),
+			additionalHashGlob: "vcpkg-configuration.json",
+		},
+		{
+			globToDetect: "vcpkg-configuration.json",
+			tool:         "vcpkg",
+			preparer:     newVcpkgPreparer(),
+		},
+		{
+			globToDetect: "conan.lock",
+			tool:         "conan",
+			preparer:     newConanPreparer(),
+		},
+		{
+			globToDetect: "conanfile.txt",
+			tool:         "conan",
+			preparer:     newConanPreparer(),
+		},
+		{
+			globToDetect: "conanfile.py",
+			tool:         "conan",
+			preparer:     newConanPreparer(),
+		},
 	}
 
 	var directoriesToCache []string
