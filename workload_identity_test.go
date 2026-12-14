@@ -98,7 +98,14 @@ func writeFakeHcli(t *testing.T, stdout string, exitCode int) (argsFile string) 
 
 	dir := t.TempDir()
 	argsFile = filepath.Join(dir, "args")
-	script := fmt.Sprintf("#!/bin/sh\necho \"$@\" > %q\nprintf '%%s' %q\nexit %d\n", argsFile, stdout, exitCode)
+	outFile := filepath.Join(dir, "stdout")
+
+	if err := os.WriteFile(outFile, []byte(stdout), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	// The fake prints the file verbatim so newlines and spaces survive without shell quoting.
+	script := fmt.Sprintf("#!/bin/sh\necho \"$@\" > '%s'\ncat '%s'\nexit %d\n", argsFile, outFile, exitCode)
 
 	if err := os.WriteFile(filepath.Join(dir, "hcli"), []byte(script), 0o755); err != nil { //nolint:gosec
 		t.Fatal(err)
