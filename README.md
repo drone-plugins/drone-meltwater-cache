@@ -436,16 +436,18 @@ example an Apple Silicon Mac building a Linux amd64 image.
 Linux amd64 example (run from the repository root):
 
 ```bash
+IMAGE=registry.example.com/drone-cache:dev
+
 # 1. Build the static binary for linux/amd64
 mkdir -p release/linux/amd64
 CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags '-s -w' -o release/linux/amd64/drone-cache .
 
 # 2. Build the image for linux/amd64
-docker build --platform linux/amd64 -f docker/Dockerfile.linux.amd64 -t <registry>/drone-cache:<tag> .
+docker build --platform linux/amd64 -f docker/Dockerfile.linux.amd64 -t "$IMAGE" .
 
 # 3. Check the platform of the image, then push it
-docker image inspect <registry>/drone-cache:<tag> --format '{{.Os}}/{{.Architecture}}'
-docker push <registry>/drone-cache:<tag>
+docker image inspect "$IMAGE" --format '{{.Os}}/{{.Architecture}}'
+docker push "$IMAGE"
 ```
 
 For another platform, change `GOARCH`, the `release/` path, the `--platform` value and the Dockerfile together:
