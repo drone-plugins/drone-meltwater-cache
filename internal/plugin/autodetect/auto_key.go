@@ -70,7 +70,9 @@ func autoPlanPath() (string, string, error) {
 		return "", "", fmt.Errorf("%w: %s is not set", ErrInvalidPlan, harnessTmpPathEnv)
 	}
 	root = filepath.Clean(root)
-	if !filepath.IsAbs(root) {
+	// CI injects HARNESS_TMP_PATH=/tmp/ for Docker/VM stages. On Windows,
+	// filepath.IsAbs("/tmp/") is false, so also accept unix-style absolute paths.
+	if !filepath.IsAbs(root) && !strings.HasPrefix(filepath.ToSlash(root), "/") {
 		return "", "", fmt.Errorf("%w: %s must be absolute", ErrInvalidPlan, harnessTmpPathEnv)
 	}
 

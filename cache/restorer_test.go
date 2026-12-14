@@ -66,7 +66,9 @@ func (m *MockStorage) Exists(p string) (bool, error) {
 	if m.ExistsFunc != nil {
 		return m.ExistsFunc(p)
 	}
-	return false, nil
+	// Default to present so Restore tests exercise Get/Extract unless a test
+	// explicitly stubs a miss via ExistsFunc.
+	return true, nil
 }
 
 // MockArchive implements archive.Archive for testing

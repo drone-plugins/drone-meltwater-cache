@@ -14,6 +14,7 @@ import (
 	"github.com/go-kit/log/level"
 
 	"github.com/meltwater/drone-cache/internal"
+	"github.com/meltwater/drone-cache/internal/harnesspath"
 )
 
 const defaultDirPermission = 0755
@@ -198,29 +199,15 @@ func writeFileToArchive(tw io.Writer, path string) (n int64, err error) {
 // If the path matches /tmp/harness/<uuid>/... or C:/tmp/harness/<uuid>/... it returns HARNESS_WORKSPACE/<relative-path>.
 // Otherwise, it returns an empty string to indicate no conversion was done.
 func convertHarnessPath(absPath string) string {
-	normalizedPath := filepath.ToSlash(absPath)
-	var remainder string
-	const unixPrefix = "/tmp/harness/"
-	const windowsPrefix = "C:/tmp/harness/"
-
-	if strings.HasPrefix(normalizedPath, unixPrefix) {
-		remainder = strings.TrimPrefix(normalizedPath, unixPrefix)
-	} else if strings.HasPrefix(normalizedPath, windowsPrefix) {
-		remainder = strings.TrimPrefix(normalizedPath, windowsPrefix)
-	} else {
+	relativePath, ok := harnesspath.StripWorkspacePrefix(absPath)
+	if !ok {
 		return ""
 	}
-	idx := strings.Index(remainder, "/")
-	if idx == -1 {
-		return ""
-	}
-
-	relativePath := remainder[idx+1:]
 	harnessWorkspace := os.Getenv("HARNESS_WORKSPACE")
 	if harnessWorkspace == "" {
 		return ""
 	}
-	return filepath.Join(harnessWorkspace, relativePath)
+	return filepath.Join(harnessWorkspace, filepath.FromSlash(relativePath))
 }
 
 // Extract reads content from the given archive reader and restores it to the destination, returns written bytes.
