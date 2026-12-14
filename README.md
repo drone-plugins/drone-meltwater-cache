@@ -426,6 +426,40 @@ $ docker run --rm \
       meltwater/drone-cache
 ```
 
+## Building the Docker image
+
+The images are built from the Dockerfiles in `docker/` (one per OS and architecture). Each Dockerfile copies a prebuilt
+binary from `release/<os>/<arch>/drone-cache`, so build the binary for the target platform first, then the image.
+`--platform` makes Docker pull and tag the image for that platform even when you build on a different machine, for
+example an Apple Silicon Mac building a Linux amd64 image.
+
+Linux amd64 example (run from the repository root):
+
+```bash
+# 1. Build the static binary for linux/amd64
+mkdir -p release/linux/amd64
+CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags '-s -w' -o release/linux/amd64/drone-cache .
+
+# 2. Build the image for linux/amd64
+docker build --platform linux/amd64 -f docker/Dockerfile.linux.amd64 -t <registry>/drone-cache:<tag> .
+
+# 3. Check the platform of the image, then push it
+docker image inspect <registry>/drone-cache:<tag> --format '{{.Os}}/{{.Architecture}}'
+docker push <registry>/drone-cache:<tag>
+```
+
+For another platform, change `GOARCH`, the `release/` path, the `--platform` value and the Dockerfile together:
+
+| Platform | `GOOS`/`GOARCH` | Binary path | `--platform` | Dockerfile |
+|----------|-----------------|-------------|--------------|------------|
+| Linux amd64 | `linux`/`amd64` | `release/linux/amd64/drone-cache` | `linux/amd64` | `docker/Dockerfile.linux.amd64` |
+| Linux arm64 | `linux`/`arm64` | `release/linux/arm64/drone-cache` | `linux/arm64` | `docker/Dockerfile.linux.arm64` |
+
+The rootless variants (`Dockerfile.rootless.linux.*`) and the Windows Dockerfiles follow the same pattern. Windows images
+must be built on a Windows host.
+
+Note: `make container` is outdated (it expects a `Dockerfile` in the repository root), so use the commands above.
+
 ## Development
 
 [embedmd]:# (tmp/make_help.txt)
