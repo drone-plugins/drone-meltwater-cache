@@ -22,10 +22,18 @@ func assertInjected(t *testing.T, content, pathToCache string) {
 	t.Helper()
 
 	lines := strings.Split(content, "\n")
-	test.Assert(t, contains(lines, "systemProp.gradle.user.home="+pathToCache),
-		"systemProp.gradle.user.home should be on its own line, got %q", content)
+	wantHome := "systemProp.gradle.user.home=" + propertiesPath(pathToCache)
+	test.Assert(t, contains(lines, wantHome),
+		"systemProp.gradle.user.home should be on its own line (slash-normalized), got %q want %q", content, wantHome)
 	test.Assert(t, contains(lines, "org.gradle.caching=true"),
 		"org.gradle.caching should be on its own line, got %q", content)
+	// Backslashes in the value would be interpreted by java.util.Properties.
+	for _, line := range lines {
+		if strings.HasPrefix(line, "systemProp.gradle.user.home=") {
+			test.Assert(t, !strings.Contains(line, `\`),
+				"systemProp.gradle.user.home must not contain raw backslashes, got %q", line)
+		}
+	}
 }
 
 func contains(lines []string, want string) bool {
@@ -109,4 +117,13 @@ func TestGradlePreparerCreatesMissingFile(t *testing.T) {
 
 	test.Equals(t, 1, strings.Count(content, "org.gradle.caching=true"))
 	assertInjected(t, content, pathToCache)
+}
+
+func TestPropertiesPathNormalizesBackslashes(t *testing.T) {
+	// Stage IDs like "ued_..." or paths under "\tmp\" must not keep raw '\',
+	// or java.util.Properties treats \u/\t as escapes and Gradle fails to start.
+	in := `c:\tmp\harness\ued_wFtMTp2q7kH8LFUiSA\.gradle`
+	got := propertiesPath(in)
+	test.Equals(t, "c:/tmp/harness/ued_wFtMTp2q7kH8LFUiSA/.gradle", got)
+	test.Assert(t, !strings.Contains(got, `\`), "properties path must not contain backslashes, got %q", got)
 }

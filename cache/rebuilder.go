@@ -6,6 +6,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -13,6 +14,7 @@ import (
 
 	"github.com/meltwater/drone-cache/archive"
 	"github.com/meltwater/drone-cache/internal"
+	"github.com/meltwater/drone-cache/internal/harnesspath"
 	"github.com/meltwater/drone-cache/key"
 	"github.com/meltwater/drone-cache/storage"
 
@@ -60,34 +62,11 @@ func NewRebuilder(logger log.Logger, s storage.Storage, a archive.Archive, g key
 }
 
 // normalizeDockerPath converts Docker infrastructure paths to a fixed format.
-// When DRONE_STAGE_TYPE=DOCKER, paths like /tmp/harness/<uuid>/...
-// are converted to docker/... for consistent remote storage keys.
+// When DRONE_STAGE_TYPE=DOCKER, paths like /tmp/harness/<uuid>/... (and the
+// Windows c:\tmp\harness\<uuid>\... form with any drive-letter case) are
+// converted to docker/... for consistent remote storage keys across runs.
 func normalizeDockerPath(src string) string {
-	if os.Getenv("DRONE_STAGE_TYPE") != "DOCKER" {
-		return src
-	}
-
-	normalizedPath := filepath.ToSlash(src)
-	const unixPrefix = "/tmp/harness/"
-	const windowsPrefix = "C:/tmp/harness/"
-
-	var remainder string
-	if strings.HasPrefix(normalizedPath, unixPrefix) {
-		remainder = strings.TrimPrefix(normalizedPath, unixPrefix)
-	} else if strings.HasPrefix(normalizedPath, windowsPrefix) {
-		remainder = strings.TrimPrefix(normalizedPath, windowsPrefix)
-	} else {
-		return src
-	}
-
-	// Find the UUID segment and skip it
-	idx := strings.Index(remainder, "/")
-	if idx == -1 {
-		return src
-	}
-
-	// Return fixed prefix + relative path
-	return filepath.Join("docker", remainder[idx+1:])
+	return harnesspath.NormalizeDockerRemotePath(src, os.Getenv("DRONE_STAGE_TYPE") == "DOCKER")
 }
 
 // Rebuild rebuilds cache from the files provided with given paths.
@@ -126,7 +105,8 @@ func (r rebuilder) Rebuild(srcs []string) error {
 		}
 
 		normalizedSrc := normalizeDockerPath(src)
-		dst := filepath.Join(namespace, key, normalizedSrc)
+		// Use path.Join so S3/GCS keys stay forward-slash even on Windows.
+		dst := path.Join(namespace, key, normalizedSrc)
 
 		// If no override is set and object already exists in storage, skip it.
 		if !r.override {

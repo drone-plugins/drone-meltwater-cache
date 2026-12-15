@@ -5,12 +5,22 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 type gradlePreparer struct{}
 
 func newGradlePreparer() *gradlePreparer {
 	return &gradlePreparer{}
+}
+
+// propertiesPath escapes a filesystem path for a Java .properties value.
+// Unescaped Windows backslashes are interpreted as escapes (\t, \n, \uXXXX),
+// which breaks Gradle startup (Malformed \uxxxx / invalid gradle.user.home).
+// Use ReplaceAll (not only filepath.ToSlash) so Windows paths stay safe even
+// when this code is unit-tested on Unix, where ToSlash leaves '\' unchanged.
+func propertiesPath(p string) string {
+	return strings.ReplaceAll(p, `\`, `/`)
 }
 
 func (*gradlePreparer) PrepareRepo(dir string) (string, error) {
@@ -20,7 +30,7 @@ func (*gradlePreparer) PrepareRepo(dir string) (string, error) {
 	// This ensures Gradle and the plugin use the same path
 	// e.g., if dir=/harness, pathToCache=/harness/.gradle
 	pathToCache := filepath.Join(dir, ".gradle")
-	cmdToOverrideRepo := fmt.Sprintf("systemProp.gradle.user.home=%s\norg.gradle.caching=true\n", pathToCache)
+	cmdToOverrideRepo := fmt.Sprintf("systemProp.gradle.user.home=%s\norg.gradle.caching=true\n", propertiesPath(pathToCache))
 
 	if _, err := os.Stat(fileName); errors.Is(err, os.ErrNotExist) {
 		f, err := os.Create(fileName)

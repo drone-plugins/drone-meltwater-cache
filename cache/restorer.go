@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -245,7 +246,7 @@ func (r restorer) Restore(dsts []string, cacheFileName string) error {
 		if originalPath, exists := sourcePaths[dst]; exists {
 			src = originalPath
 		} else {
-			src = filepath.Join(namespace, key, normalizeDockerPath(dst))
+			src = path.Join(namespace, key, normalizeDockerPath(dst))
 		}
 
 		level.Info(r.logger).Log("msg", "restoring directory", "key", key, "local", dst, "remote", src)
@@ -255,6 +256,22 @@ func (r restorer) Restore(dsts []string, cacheFileName string) error {
 
 		go func(src, dst string) {
 			defer wg.Done()
+
+			// failIfKeyNotFound=false: cold miss is a no-op success for the step, not a
+			// restored directory. PLUGIN_EXIT_CODE=true would otherwise fail Restore Cache.
+			if !r.failIfKeyNotPresent {
+				exists, existsErr := r.s.Exists(src)
+				if existsErr != nil {
+					wrapped := fmt.Errorf("check cache key existence <%s>, %w", src, existsErr)
+					level.Error(r.logger).Log("msg", "failed to check cache key", "key", key, "remote", src, "err", existsErr)
+					errs.Add(wrapped)
+					return
+				}
+				if !exists {
+					level.Info(r.logger).Log("msg", "cache key not found, skipping restore", "key", src, "local", dst)
+					return
+				}
+			}
 
 			if err := r.restore(src, dst, cacheFileName); err != nil {
 				wrapped := fmt.Errorf("download from <%s> to <%s>, %w", src, dst, err)
