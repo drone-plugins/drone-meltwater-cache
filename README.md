@@ -77,7 +77,7 @@ The plugin automatically detects the presence of lock/manifest files and configu
 | **pnpm** | `pnpm-lock.yaml` (key adds `package.json`) | required `pnpm_config_store_dir` (pnpm 11+) and `npm_config_store_dir` (pnpm ≤10); `pnpm-workspace.yaml` `storeDir` / `.npmrc` `store-dir` | `.cache/pnpm`, `node_modules` | ✅ Read-only |
 | **Bun** | `bun.lock` / `bun.lockb` (key adds `package.json`) | required `BUN_INSTALL_CACHE_DIR`; `bunfig.toml` `[install.cache] dir` | `node_modules` (includes `node_modules/.cache/bun`) | ✅ Read-only |
 | **Go** | `go.mod` | `$GOPATH/pkg/mod` | `vendor` (Go modules) | ✅ Native |
-| **.NET** | `*.csproj/*.vbproj/.fsproj` | Per-project dirs | `bin/obj` | ✅ Native |
+| **.NET** | `*.csproj` / `*.vbproj` / `*.fsproj` | `NUGET_PACKAGES`; root `nuget.config` `globalPackagesFolder` | `.nuget/packages` | ✅ An existing `nuget.config` is never modified |
 | **Bazel** | `WORKSPACE/MODULE.bazel` | `.bazelrc` | `bazel-cache` | ✅ Appended |
 | **Poetry** | `poetry.lock` | `POETRY_CACHE_DIR` / `poetry.toml` | `.cache/poetry` | ✅ Merged |
 | **uv** | `uv.lock` | `UV_CACHE_DIR` / `uv.toml` or `pyproject.toml` | `.cache/uv` | ✅ Merged |
@@ -251,6 +251,34 @@ build container to immediately verify installed dependencies and skip network do
   to the repository. Tracked files remain clean for downstream git and release steps.
 - **Security**: The global `$COMPOSER_HOME` root directory (which may contain `auth.json`
   with private tokens) is never cached; only the package download cache subfolder is included.
+
+#### .NET (NuGet) Details
+
+`*.csproj`, `*.vbproj` or `*.fsproj` files at the repository root or one
+directory level below detect .NET. The cache key is calculated from the
+checksum of all of them. The plugin caches the NuGet global packages folder,
+chosen in this order:
+
+1. **`NUGET_PACKAGES`**: when set, that path is cached as-is. NuGet gives it
+   priority over every `nuget.config`. If it is inside the repository, it is
+   added to `.git/info/exclude`.
+2. **An existing root `nuget.config`** (any casing: `nuget.config`,
+   `NuGet.config`, `NuGet.Config`) that sets `globalPackagesFolder` inside the
+   workspace: that folder is cached. The file is never modified.
+3. **No root `nuget.config`**: the plugin writes one `nuget.config` at the
+   repository root that sets `globalPackagesFolder` to `.nuget/packages`, and
+   adds `/nuget.config` and `/.nuget/` to `.git/info/exclude`. NuGet reads it
+   from every project by walking up the directory tree.
+
+.NET caching is skipped, with a warning, when the root `nuget.config` sets
+`globalPackagesFolder` outside the workspace, does not set it, or cannot be
+parsed. Set `NUGET_PACKAGES=/harness/.nuget/packages` (or
+`<workspace>/.nuget/packages` on non-containerized runners) as a stage variable
+to cache NuGet packages in that case.
+
+No `nuget.config` is written into project directories: the Web and Blazor SDKs
+publish `*.config` files, and two of them in one publish output fail with
+`NETSDK1152`.
 
 ## Example Usage of drone-cache
 

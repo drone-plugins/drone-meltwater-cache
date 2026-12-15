@@ -472,7 +472,7 @@ func calculateMd5FromFiles(fileList []string) (string, string, error) {
 
 // calculateMd5FromAllFilesPerProject hashes all files in the list and returns
 // a deduplicated slice of their absolute parent directories. Used for .NET
-// projects so each project directory gets its own nuget.config and cache entry.
+// projects, so the cache key covers every project file.
 //
 // Files are sorted before hashing to ensure a stable cache key regardless
 // of the order returned by filepath.Glob (which is filesystem-dependent).
