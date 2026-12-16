@@ -239,7 +239,7 @@ func (a *Archive) Extract(dst string, r io.Reader) (int64, error) {
 		}
 
 		var target string
-		if dst == h.Name || filepath.IsAbs(h.Name) {
+		if filepath.Clean(dst) == filepath.Clean(h.Name) || filepath.IsAbs(h.Name) {
 			if os.Getenv("DRONE_STAGE_TYPE") == "DOCKER" {
 				target = convertHarnessPath(h.Name)
 			}
