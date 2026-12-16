@@ -1,6 +1,7 @@
 package tar
 
 import (
+	"bytes"
 	"io"
 	"io/ioutil"
 	"os"
@@ -507,4 +508,32 @@ func TestExtractTarget(t *testing.T) {
 
 	_, err = extractTarget(dst, "foo/../../outside")
 	test.NotOk(t, err)
+}
+
+func TestExtractSingleFileWithDotSlashPath(t *testing.T) {
+	t.Chdir(t.TempDir())
+
+	const (
+		name    = "myfile2.txt"
+		content = "hello\n"
+	)
+
+	test.Ok(t, os.WriteFile(name, []byte(content), 0644))
+
+	a := New(log.NewNopLogger(), ".", true, false)
+	var buf bytes.Buffer
+	_, err := a.Create([]string{name}, &buf, true)
+	test.Ok(t, err)
+	test.Ok(t, os.Remove(name))
+
+	_, err = a.Extract("./"+name, &buf)
+	test.Ok(t, err)
+
+	info, err := os.Stat(name)
+	test.Ok(t, err)
+	test.Assert(t, info.Mode().IsRegular(), "restored path is not a regular file: %s", info.Mode())
+
+	got, err := os.ReadFile(name)
+	test.Ok(t, err)
+	test.Equals(t, content, string(got))
 }
