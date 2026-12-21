@@ -48,6 +48,7 @@ type restorer struct {
 	backend                 string
 	accountID               string
 	cacheType               string
+	windows                 bool
 }
 
 var cacheFileMutex sync.Mutex // To ensure thread-safe writes to the file
@@ -67,6 +68,7 @@ func NewRestorer(logger log.Logger, s storage.Storage, a archive.Archive, g key.
 		backend:                 backend,
 		accountID:               accountID,
 		cacheType:               cacheType,
+		windows:                 runtime.GOOS == "windows",
 	}
 }
 
@@ -84,22 +86,23 @@ func (r restorer) Restore(dsts []string, cacheFileName string) error {
 	level.Info(r.logger).Log("msg", "cache restore using key", "key", key)
 
 	var (
-		wg               sync.WaitGroup
-		errs             = &internal.MultiError{}
-		namespace        = filepath.ToSlash(filepath.Clean(r.namespace))
-		successCount     int // Counter to track how many directories were successfully restored
-		totalDirectories int // Counter for total directories to process
+		wg                sync.WaitGroup
+		errs              = &internal.MultiError{}
+		namespace         = filepath.ToSlash(filepath.Clean(r.namespace))
+		successCount      int // Counter to track how many directories were successfully restored
+		successCountMutex sync.Mutex
+		totalDirectories  int // Counter for total directories to process
 	)
 
 	// A map to store the original paths for each destination
 	sourcePaths := make(map[string]string)
 
 	if len(dsts) == 0 {
-		prefix := filepath.Join(namespace, key)
-		if !strings.HasSuffix(prefix, getSeparator()) && r.enableCacheKeySeparator {
-			prefix = prefix + getSeparator()
+		prefix := path.Join(namespace, key)
+		if !strings.HasSuffix(prefix, "/") && r.enableCacheKeySeparator {
+			prefix = prefix + "/"
 		}
-		entries, err := r.s.List(prefix)
+		entries, err := r.listEntries(prefix)
 
 		if err == nil {
 			if r.failIfKeyNotPresent && len(entries) == 0 {
@@ -114,6 +117,9 @@ func (r restorer) Restore(dsts []string, cacheFileName string) error {
 
 			for _, e := range entries {
 				entryPath := e.Path
+				if r.windows {
+					entryPath = strings.ReplaceAll(entryPath, `\`, "/")
+				}
 				var dst string
 
 				level.Info(r.logger).Log("msg", "processing entry", "entryPath", entryPath, "prefix", prefix, "key", key)
@@ -126,7 +132,7 @@ func (r restorer) Restore(dsts []string, cacheFileName string) error {
 				if r.strictKeyMatching {
 					// REAL WORLD KEY PATTERN CHECK - Check for when key is a substring at the beginning
 					// Example: key="keypattern", entry="keypattern1/path"
-					pathParts := strings.Split(entryPath, getSeparator())
+					pathParts := strings.Split(entryPath, "/")
 					firstComponent := ""
 					if len(pathParts) > 0 {
 						firstComponent = pathParts[0]
@@ -150,13 +156,13 @@ func (r restorer) Restore(dsts []string, cacheFileName string) error {
 						// Case 1: Exact match with the prefix
 						// Example: key="pattern", prefix="repo/pattern", entryPath="repo/pattern"
 						level.Debug(r.logger).Log("msg", "strict match: exact prefix", "entryPath", entryPath, "prefix", prefix)
-					} else if strings.HasPrefix(entryPath, prefix+getSeparator()) {
+					} else if strings.HasPrefix(entryPath, prefix+"/") {
 						// Case 2: Entry starts with prefix + separator
 						// Example: key="pattern", prefix="repo/pattern", entryPath="repo/pattern/path1"
 						level.Debug(r.logger).Log("msg", "strict match: path starts with prefix+separator", "entryPath", entryPath, "prefix", prefix)
 					} else {
 						// Case 3: Check if any path component exactly matches the key
-						pathComponents := strings.Split(entryPath, getSeparator())
+						pathComponents := strings.Split(entryPath, "/")
 						exactMatch := false
 
 						for _, component := range pathComponents {
@@ -176,14 +182,14 @@ func (r restorer) Restore(dsts []string, cacheFileName string) error {
 					}
 				}
 
-				remotePath := entryPath
+				remotePath := e.Path
 				level.Debug(r.logger).Log("msg", "original remote path", "remotePath", remotePath, "strictMode", r.strictKeyMatching)
 
 				// Initial path extraction based on separator settings
 				if r.enableCacheKeySeparator {
 					dst = strings.TrimPrefix(entryPath, prefix)
 				} else {
-					dst = strings.TrimPrefix(entryPath, prefix+getSeparator())
+					dst = strings.TrimPrefix(entryPath, prefix+"/")
 				}
 
 				level.Debug(r.logger).Log("msg", "initial path trim", "dst", dst, "entryPath", entryPath, "prefix", prefix)
@@ -192,7 +198,7 @@ func (r restorer) Restore(dsts []string, cacheFileName string) error {
 					level.Debug(r.logger).Log("msg", "path needs special processing", "dst", dst, "keyInPath", strings.Contains(dst, key))
 
 					// Extract path components for more precise processing
-					pathComponents := strings.Split(entryPath, getSeparator())
+					pathComponents := strings.Split(entryPath, "/")
 					level.Debug(r.logger).Log("msg", "path components", "components", fmt.Sprintf("%v", pathComponents))
 
 					// Find the component containing our key
@@ -206,7 +212,7 @@ func (r restorer) Restore(dsts []string, cacheFileName string) error {
 					}
 
 					if keyComponentIndex >= 0 && keyComponentIndex+1 < len(pathComponents) {
-						pathOnly := strings.Join(pathComponents[keyComponentIndex+1:], getSeparator())
+						pathOnly := strings.Join(pathComponents[keyComponentIndex+1:], "/")
 						level.Debug(r.logger).Log("msg", "extracted path after key component", "pathOnly", pathOnly, "keyComponent", pathComponents[keyComponentIndex])
 						dst = pathOnly
 					} else if keyComponentIndex >= 0 && !r.strictKeyMatching {
@@ -228,6 +234,13 @@ func (r restorer) Restore(dsts []string, cacheFileName string) error {
 				}
 
 				if dst != "" {
+					dst = filepath.FromSlash(dst)
+					if r.windows {
+						if existingPath, exists := sourcePaths[dst]; exists && strings.ReplaceAll(existingPath, `\`, "/") == entryPath {
+							level.Debug(r.logger).Log("msg", "skipping duplicate Windows cache key", "dst", dst, "sourcePath", remotePath)
+							continue
+						}
+					}
 					// Always use the actual remotePath for source path mapping to ensure correct file retrieval
 					level.Debug(r.logger).Log("msg", "adding destination", "dst", dst, "sourcePath", remotePath)
 					dsts = append(dsts, dst)
@@ -243,8 +256,10 @@ func (r restorer) Restore(dsts []string, cacheFileName string) error {
 
 	for _, dst := range dsts {
 		var src string
+		discovered := false
 		if originalPath, exists := sourcePaths[dst]; exists {
 			src = originalPath
+			discovered = true
 		} else {
 			src = path.Join(namespace, key, normalizeDockerPath(dst))
 		}
@@ -254,23 +269,25 @@ func (r restorer) Restore(dsts []string, cacheFileName string) error {
 
 		wg.Add(1)
 
-		go func(src, dst string) {
+		go func(src, dst string, discovered bool) {
 			defer wg.Done()
+
+			exists := true
+			if !r.failIfKeyNotPresent || (r.windows && !discovered) {
+				var existsErr error
+				src, exists, existsErr = r.existingSource(src, r.windows && !discovered)
+				if existsErr != nil {
+					level.Error(r.logger).Log("msg", "failed to check cache key", "key", key, "remote", src, "err", existsErr)
+					errs.Add(existsErr)
+					return
+				}
+			}
 
 			// failIfKeyNotFound=false: cold miss is a no-op success for the step, not a
 			// restored directory. PLUGIN_EXIT_CODE=true would otherwise fail Restore Cache.
-			if !r.failIfKeyNotPresent {
-				exists, existsErr := r.s.Exists(src)
-				if existsErr != nil {
-					wrapped := fmt.Errorf("check cache key existence <%s>, %w", src, existsErr)
-					level.Error(r.logger).Log("msg", "failed to check cache key", "key", key, "remote", src, "err", existsErr)
-					errs.Add(wrapped)
-					return
-				}
-				if !exists {
-					level.Info(r.logger).Log("msg", "cache key not found, skipping restore", "key", src, "local", dst)
-					return
-				}
+			if !r.failIfKeyNotPresent && !exists {
+				level.Info(r.logger).Log("msg", "cache key not found, skipping restore", "key", src, "local", dst)
+				return
 			}
 
 			if err := r.restore(src, dst, cacheFileName); err != nil {
@@ -279,9 +296,11 @@ func (r restorer) Restore(dsts []string, cacheFileName string) error {
 				errs.Add(wrapped)
 			} else {
 				// Increment success counter if directory is successfully restored
+				successCountMutex.Lock()
 				successCount++
+				successCountMutex.Unlock()
 			}
-		}(src, dst)
+		}(src, dst, discovered)
 	}
 
 	wg.Wait()
@@ -389,12 +408,65 @@ func (r restorer) generateKey(parts ...string) (string, error) {
 	return "", err
 }
 
-func getSeparator() string {
-	if runtime.GOOS == "windows" {
-		return `\`
+func (r restorer) existingSource(src string, legacyWindowsFallback bool) (string, bool, error) {
+	exists, err := r.s.Exists(src)
+	if err != nil {
+		return src, false, fmt.Errorf("check cache key existence <%s>, %w", src, err)
+	}
+	if exists || !legacyWindowsFallback {
+		return src, exists, nil
 	}
 
-	return "/"
+	legacySrc := strings.ReplaceAll(src, "/", `\`)
+	if legacySrc == src {
+		return src, false, nil
+	}
+	legacyExists, err := r.s.Exists(legacySrc)
+	if err != nil {
+		return src, false, fmt.Errorf("check legacy cache key existence <%s>, %w", legacySrc, err)
+	}
+	if legacyExists {
+		level.Debug(r.logger).Log("msg", "using legacy Windows cache key", "remote", legacySrc)
+		return legacySrc, true, nil
+	}
+	return src, false, nil
+}
+
+func (r restorer) listEntries(prefix string) ([]common.FileEntry, error) {
+	prefixes := []string{prefix}
+	if r.windows {
+		legacyPrefix := strings.ReplaceAll(prefix, "/", `\`)
+		if legacyPrefix != prefix {
+			prefixes = append(prefixes, legacyPrefix)
+		}
+	}
+
+	var entries []common.FileEntry
+	seen := make(map[string]struct{})
+	listed := false
+	notImplemented := false
+	for _, listPrefix := range prefixes {
+		listedEntries, err := r.s.List(listPrefix)
+		if err != nil {
+			if err == common.ErrNotImplemented {
+				notImplemented = true
+				continue
+			}
+			return nil, err
+		}
+		listed = true
+		for _, entry := range listedEntries {
+			if _, ok := seen[entry.Path]; ok {
+				continue
+			}
+			seen[entry.Path] = struct{}{}
+			entries = append(entries, entry)
+		}
+	}
+	if !listed && notImplemented {
+		return nil, common.ErrNotImplemented
+	}
+	return entries, nil
 }
 
 // exportMetricsIfUnified exports metrics only for unified cache flow
