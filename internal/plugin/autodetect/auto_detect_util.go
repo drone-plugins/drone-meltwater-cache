@@ -18,7 +18,10 @@ type buildToolInfo struct {
 	additionalCacheDirs func(dir string) ([]string, error)
 	additionalHashGlob  string
 	usePerProject       bool
-	excludeIfExist      []string
+	// prepareAtRoot calls the preparer once with the working directory
+	// instead of once per project directory (usePerProject only).
+	prepareAtRoot  bool
+	excludeIfExist []string
 }
 
 // containsTool checks if a tool is already in the slice
@@ -130,18 +133,21 @@ func detectDirectoriesToCache(skipPrepare, forceNpmPackageJSON bool) ([]string, 
 			tool:          "dotnet",
 			preparer:      newDotnetPreparer(),
 			usePerProject: true,
+			prepareAtRoot: true,
 		},
 		{
 			globToDetect:  "*.vbproj",
 			tool:          "dotnet",
 			preparer:      newDotnetPreparer(),
 			usePerProject: true,
+			prepareAtRoot: true,
 		},
 		{
 			globToDetect:  "*.fsproj",
 			tool:          "dotnet",
 			preparer:      newDotnetPreparer(),
 			usePerProject: true,
+			prepareAtRoot: true,
 		},
 		{
 			globToDetect:        "composer.lock",
@@ -246,11 +252,28 @@ func detectDirectoriesToCache(skipPrepare, forceNpmPackageJSON bool) ([]string, 
 				}
 			}
 			if hash != "" && !skipPrepare {
+				if supportedTool.prepareAtRoot {
+					wd, err := os.Getwd()
+					if err != nil {
+						return nil, nil, "", err
+					}
+					dirs = []string{wd}
+				}
+				var toolDirs []string
 				for _, dir := range dirs {
 					dirToCache, err := supportedTool.preparer.PrepareRepo(dir)
 					if err != nil {
 						return nil, nil, "", err
 					}
+					if dirToCache != "" {
+						toolDirs = appendIfMissing(toolDirs, dirToCache)
+					}
+				}
+				// A preparer returns "" when the tool cannot be cached as is.
+				if len(toolDirs) == 0 {
+					continue
+				}
+				for _, dirToCache := range toolDirs {
 					directoriesToCache = appendIfMissing(directoriesToCache, dirToCache)
 				}
 				buildToolsDetected = appendIfMissing(buildToolsDetected, supportedTool.tool)
@@ -449,7 +472,7 @@ func calculateMd5FromFiles(fileList []string) (string, string, error) {
 
 // calculateMd5FromAllFilesPerProject hashes all files in the list and returns
 // a deduplicated slice of their absolute parent directories. Used for .NET
-// projects so each project directory gets its own nuget.config and cache entry.
+// projects, so the cache key covers every project file.
 //
 // Files are sorted before hashing to ensure a stable cache key regardless
 // of the order returned by filepath.Glob (which is filesystem-dependent).
