@@ -260,6 +260,91 @@ func TestRestorePrefersCanonicalKeyWhenLegacyAlsoExists(t *testing.T) {
 	}
 }
 
+func TestRestorePrefersCanonicalKeyRegardlessOfListOrder(t *testing.T) {
+	const (
+		cacheKey     = "harness-cache-gzip-windows"
+		canonicalKey = cacheKey + "/C:/harness/cache_gzip.txt"
+		legacyKey    = `harness-cache-gzip-windows\C:\harness\cache_gzip.txt`
+	)
+
+	for _, tc := range []struct {
+		name    string
+		entries []common.FileEntry
+	}{
+		{
+			name: "legacy before canonical in a single list response",
+			entries: []common.FileEntry{
+				{Path: legacyKey},
+				{Path: canonicalKey},
+			},
+		},
+		{
+			name: "canonical before legacy in a single list response",
+			entries: []common.FileEntry{
+				{Path: canonicalKey},
+				{Path: legacyKey},
+			},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var listPrefixes []string
+			var restoredContent []byte
+			storage := &MockStorage{
+				ListFunc: func(prefix string) ([]common.FileEntry, error) {
+					listPrefixes = append(listPrefixes, prefix)
+					if prefix != cacheKey {
+						return nil, nil
+					}
+					return tc.entries, nil
+				},
+				GetFunc: func(key string, w io.Writer) error {
+					content := "new"
+					if key == legacyKey {
+						content = "old"
+					} else if key != canonicalKey {
+						return errors.New("unexpected cache object")
+					}
+					_, err := w.Write([]byte(content))
+					return err
+				},
+			}
+			archive := &MockArchive{
+				ExtractFunc: func(_ string, r io.Reader) (int64, error) {
+					var err error
+					restoredContent, err = io.ReadAll(r)
+					return int64(len(restoredContent)), err
+				},
+			}
+			r := restorer{
+				logger:            log.NewNopLogger(),
+				a:                 archive,
+				s:                 storage,
+				g:                 generator.NewStatic(cacheKey),
+				strictKeyMatching: true,
+				windows:           true,
+			}
+
+			if err := r.Restore(nil, ""); err != nil {
+				t.Fatalf("Restore returned an error: %v", err)
+			}
+
+			if len(listPrefixes) != 1 || listPrefixes[0] != cacheKey {
+				t.Errorf("list prefixes = %v, want one no-namespace prefix %q", listPrefixes, cacheKey)
+			}
+			wantDst := filepath.FromSlash("C:/harness/cache_gzip.txt")
+			if len(archive.ExtractCalls) != 1 || archive.ExtractCalls[0].Dst != wantDst {
+				t.Fatalf("extract calls = %v, want one call for %q", archive.ExtractCalls, wantDst)
+			}
+			if len(storage.GetCalls) != 1 || storage.GetCalls[0] != canonicalKey {
+				t.Errorf("downloaded keys = %v, want only the canonical object %q", storage.GetCalls, canonicalKey)
+			}
+			if string(restoredContent) != "new" {
+				t.Errorf("restored content = %q, want newly saved canonical content %q", restoredContent, "new")
+			}
+		})
+	}
+}
+
 func TestRestoreExplicitPathFallsBackToLegacyWindowsKey(t *testing.T) {
 	for _, tc := range []struct {
 		name                string
