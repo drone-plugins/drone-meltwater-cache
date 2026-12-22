@@ -5,6 +5,7 @@ import (
 	"io"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/go-kit/log"
@@ -262,10 +263,18 @@ func TestRestorePrefersCanonicalKeyWhenLegacyAlsoExists(t *testing.T) {
 
 func TestRestorePrefersCanonicalKeyRegardlessOfListOrder(t *testing.T) {
 	const (
-		cacheKey     = "harness-cache-gzip-windows"
-		canonicalKey = cacheKey + "/C:/harness/cache_gzip.txt"
-		legacyKey    = `harness-cache-gzip-windows\C:\harness\cache_gzip.txt`
+		cacheKey           = "harness-cache-gzip-windows"
+		canonicalFileKey   = cacheKey + "/C:/harness/cache_gzip.txt"
+		legacyFileKey      = `harness-cache-gzip-windows\C:\harness\cache_gzip.txt`
+		canonicalNestedKey = cacheKey + "/C:/harness/nested_dir"
+		legacyNestedKey    = `harness-cache-gzip-windows\C:\harness\nested_dir`
 	)
+	contentByKey := map[string]string{
+		canonicalFileKey:   "new-file",
+		legacyFileKey:      "old-file",
+		canonicalNestedKey: "new-nested",
+		legacyNestedKey:    "old-nested",
+	}
 
 	for _, tc := range []struct {
 		name    string
@@ -274,21 +283,26 @@ func TestRestorePrefersCanonicalKeyRegardlessOfListOrder(t *testing.T) {
 		{
 			name: "legacy before canonical in a single list response",
 			entries: []common.FileEntry{
-				{Path: legacyKey},
-				{Path: canonicalKey},
+				{Path: legacyFileKey},
+				{Path: legacyNestedKey},
+				{Path: canonicalFileKey},
+				{Path: canonicalNestedKey},
 			},
 		},
 		{
 			name: "canonical before legacy in a single list response",
 			entries: []common.FileEntry{
-				{Path: canonicalKey},
-				{Path: legacyKey},
+				{Path: canonicalFileKey},
+				{Path: canonicalNestedKey},
+				{Path: legacyFileKey},
+				{Path: legacyNestedKey},
 			},
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var listPrefixes []string
-			var restoredContent []byte
+			restoredContent := make(map[string]string)
+			var restoredContentMutex sync.Mutex
 			storage := &MockStorage{
 				ListFunc: func(prefix string) ([]common.FileEntry, error) {
 					listPrefixes = append(listPrefixes, prefix)
@@ -298,10 +312,8 @@ func TestRestorePrefersCanonicalKeyRegardlessOfListOrder(t *testing.T) {
 					return tc.entries, nil
 				},
 				GetFunc: func(key string, w io.Writer) error {
-					content := "new"
-					if key == legacyKey {
-						content = "old"
-					} else if key != canonicalKey {
+					content, ok := contentByKey[key]
+					if !ok {
 						return errors.New("unexpected cache object")
 					}
 					_, err := w.Write([]byte(content))
@@ -309,19 +321,25 @@ func TestRestorePrefersCanonicalKeyRegardlessOfListOrder(t *testing.T) {
 				},
 			}
 			archive := &MockArchive{
-				ExtractFunc: func(_ string, r io.Reader) (int64, error) {
-					var err error
-					restoredContent, err = io.ReadAll(r)
-					return int64(len(restoredContent)), err
+				ExtractFunc: func(dst string, r io.Reader) (int64, error) {
+					content, err := io.ReadAll(r)
+					if err != nil {
+						return 0, err
+					}
+					restoredContentMutex.Lock()
+					restoredContent[dst] = string(content)
+					restoredContentMutex.Unlock()
+					return int64(len(content)), nil
 				},
 			}
 			r := restorer{
-				logger:            log.NewNopLogger(),
-				a:                 archive,
-				s:                 storage,
-				g:                 generator.NewStatic(cacheKey),
-				strictKeyMatching: true,
-				windows:           true,
+				logger:              log.NewNopLogger(),
+				a:                   archive,
+				s:                   storage,
+				g:                   generator.NewStatic(cacheKey),
+				failIfKeyNotPresent: true,
+				strictKeyMatching:   true,
+				windows:             true,
 			}
 
 			if err := r.Restore(nil, ""); err != nil {
@@ -331,15 +349,29 @@ func TestRestorePrefersCanonicalKeyRegardlessOfListOrder(t *testing.T) {
 			if len(listPrefixes) != 1 || listPrefixes[0] != cacheKey {
 				t.Errorf("list prefixes = %v, want one no-namespace prefix %q", listPrefixes, cacheKey)
 			}
-			wantDst := filepath.FromSlash("C:/harness/cache_gzip.txt")
-			if len(archive.ExtractCalls) != 1 || archive.ExtractCalls[0].Dst != wantDst {
-				t.Fatalf("extract calls = %v, want one call for %q", archive.ExtractCalls, wantDst)
+			if len(archive.ExtractCalls) != 2 {
+				t.Fatalf("extract calls = %v, want file and nested-directory extractions", archive.ExtractCalls)
 			}
-			if len(storage.GetCalls) != 1 || storage.GetCalls[0] != canonicalKey {
-				t.Errorf("downloaded keys = %v, want only the canonical object %q", storage.GetCalls, canonicalKey)
+			wantContent := map[string]string{
+				filepath.FromSlash("C:/harness/cache_gzip.txt"): "new-file",
+				filepath.FromSlash("C:/harness/nested_dir"):     "new-nested",
 			}
-			if string(restoredContent) != "new" {
-				t.Errorf("restored content = %q, want newly saved canonical content %q", restoredContent, "new")
+			for dst, want := range wantContent {
+				if got := restoredContent[dst]; got != want {
+					t.Errorf("restored content for %q = %q, want newly saved canonical content %q", dst, got, want)
+				}
+			}
+			if len(storage.GetCalls) != 2 {
+				t.Fatalf("downloaded keys = %v, want canonical file and nested-directory objects", storage.GetCalls)
+			}
+			downloadedKeys := make(map[string]bool)
+			for _, key := range storage.GetCalls {
+				downloadedKeys[key] = true
+			}
+			for _, key := range []string{canonicalFileKey, canonicalNestedKey} {
+				if !downloadedKeys[key] {
+					t.Errorf("downloaded keys = %v, missing canonical object %q", storage.GetCalls, key)
+				}
 			}
 		})
 	}
