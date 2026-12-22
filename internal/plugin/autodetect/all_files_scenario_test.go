@@ -132,6 +132,10 @@ func TestScenario_AllBuildToolsPresent(t *testing.T) {
 		"Podfile":           "platform :ios, '14.0'",
 		"Package.swift":     "// swift-tools-version:5.5",
 		"Cargo.lock":        "version = 3",
+		"ccache.conf":       "max_size = 2G\n",
+		"vcpkg.json":        `{"dependencies":["fmt"]}`,
+		"conan.lock":        `{"version":"0.5"}`,
+		"Makefile":          "build:\n\techo ok\n",
 	}
 
 	for f, content := range allFiles {
@@ -145,7 +149,7 @@ func TestScenario_AllBuildToolsPresent(t *testing.T) {
 	expectedTools := []string{
 		"maven", "gradle", "sbt", "bazel", "node", "yarn", "pnpm", "bun",
 		"golang", "dotnet", "composer", "python-poetry", "python-uv",
-		"fastlane", "cocoapods", "spm", "cargo",
+		"fastlane", "cocoapods", "spm", "cargo", "ccache", "vcpkg", "conan",
 	}
 	test.Equals(t, expectedTools, buildToolsDetected)
 	test.Assert(t, len(directoriesToCache) > 15, "expected many cache directories")

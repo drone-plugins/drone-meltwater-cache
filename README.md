@@ -88,6 +88,9 @@ The plugin automatically detects the presence of lock/manifest files and configu
 | **CocoaPods** | `Podfile` (key adds `Podfile.lock`) | `CP_CACHE_DIR` / `CP_HOME_DIR` | `Pods`, plus `~/Library/Caches/CocoaPods` and `~/.cocoapods/cache` on macOS | ✅ Read-only |
 | **Swift PM** | `Package.swift` (key adds `Package.resolved`) | None | `.build/checkouts`, `.build/repositories`, plus `~/Library/Caches/org.swift.swiftpm` on macOS | ✅ Read-only |
 | **Cargo** | `Cargo.lock` | required `CARGO_HOME` shared across steps | `.cache/cargo/{registry/index,registry/cache,git/db}` | ✅ Read-only; excludes config and credentials |
+| **ccache** | `ccache.conf`, CMake ccache module (`cmake/ccache.cmake`), or `CMakeLists.txt` fallback | required `CCACHE_DIR` shared across steps | `.cache/ccache` | ✅ Read-only |
+| **vcpkg** | `vcpkg.json` (key adds `vcpkg-configuration.json`) / `vcpkg-configuration.json` | required `VCPKG_DEFAULT_BINARY_CACHE` shared across steps | `.cache/vcpkg` | Creates the binary cache directory on cold runs so vcpkg succeeds |
+| **Conan** | `conanfile.txt` / `conanfile.py` / `conan.lock` | required `CONAN_HOME` shared across steps | `.conan2/p` | ✅ Read-only; excludes `credentials.json`, `global.conf`, `remotes.json`, profiles |
 
 #### iOS Build Tool Details
 
@@ -135,6 +138,18 @@ The plugin caches only Coursier dependency downloads under `COURSIER_CACHE`:
 **Build environment:** Set `COURSIER_CACHE=/harness/.cache/sbt` (or `<workspace>/.cache/sbt` on non-containerized runners) in restore, build, and save steps so dependency downloads are stored in the shared workspace.
 
 Compiler build artifacts (`target/`), sbt boot and launcher state (`.sbt/`), Ivy repositories (`.ivy2/`), and credentials (`credentials.sbt`) are strictly excluded.
+
+#### C/C++ (ccache, vcpkg, Conan) Details
+
+**ccache:** `ccache.conf`, a CMake `*ccache.cmake` module (`sccache` excluded), or `CMakeLists.txt` as fallback detects ccache at the repository root or one directory level below; a `Makefile` alone does not. The cache key is the checksum of the detection file. Only the sixteen data shards (`0`-`f`) under `CCACHE_DIR` are cached; the root `ccache.conf` (which may hold remote-storage credentials) and `tmp` are never archived or restored.
+
+**vcpkg:** `vcpkg.json` (key adds `vcpkg-configuration.json` beside it) or a standalone `vcpkg-configuration.json` detects vcpkg. Caches `VCPKG_DEFAULT_BINARY_CACHE` and creates it on restore if missing. vcpkg requires an absolute path.
+
+**Conan 2:** `conanfile.txt`, `conanfile.py` or `conan.lock` detects Conan. The key is the recipe rather than the lockfile, so a build that generates `conan.lock` still saves under the key it restored. Only `<CONAN_HOME>/p` is cached; `credentials.json`, `global.conf`, `remotes.json` and profiles are excluded.
+
+**Build environment:** Set `CCACHE_DIR=/harness/.cache/ccache`, `VCPKG_DEFAULT_BINARY_CACHE=/harness/.cache/vcpkg` and `CONAN_HOME=/harness/.conan2` (or the `<workspace>` equivalents on non-containerized runners) in restore, build and save steps; Harness Cache Intelligence injects them. The plugin does not install ccache or wrap compilers, so the build must use it, for example with `-DCMAKE_<LANG>_COMPILER_LAUNCHER=ccache`. Linux only is validated. Use trusted storage, since the archives hold build output.
+
+Native behavior is documented in the [ccache manual](https://ccache.dev/manual/latest.html).
 
 #### Cargo (Rust) Details
 
