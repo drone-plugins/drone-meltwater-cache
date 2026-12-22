@@ -237,7 +237,14 @@ func (r restorer) Restore(dsts []string, cacheFileName string) error {
 					dst = filepath.FromSlash(dst)
 					if r.windows {
 						if existingPath, exists := sourcePaths[dst]; exists && strings.ReplaceAll(existingPath, `\`, "/") == entryPath {
-							level.Debug(r.logger).Log("msg", "skipping duplicate Windows cache key", "dst", dst, "sourcePath", remotePath)
+							// Listing order is not guaranteed. Prefer the canonical object even when
+							// its legacy equivalent was returned first by the same List response.
+							if strings.Contains(existingPath, `\`) && !strings.Contains(remotePath, `\`) {
+								level.Debug(r.logger).Log("msg", "preferring canonical Windows cache key", "dst", dst, "sourcePath", remotePath)
+								sourcePaths[dst] = remotePath
+							} else {
+								level.Debug(r.logger).Log("msg", "skipping duplicate Windows cache key", "dst", dst, "sourcePath", remotePath)
+							}
 							continue
 						}
 					}

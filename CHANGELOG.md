@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - [#224](https://github.com/drone-plugins/drone-meltwater-cache/issues/224) Fix Windows cache restore discovery for forward-slash remote object keys, with backward compatibility for legacy backslash keys and explicit restore paths.
+- [#224](https://github.com/drone-plugins/drone-meltwater-cache/issues/224) Prefer canonical forward-slash Windows cache objects over legacy duplicates regardless of storage listing order, preventing stale cache restoration.
 
 - [#72](https://github.com/drone-plugins/drone-meltwater-cache/pull/72) Fixed inputs for Azure
 - [#133](https://github.com/meltwater/drone-cache/pull/133) bacnkend/s3: Fixed Anonymous Credentials Error on public buckets. 
