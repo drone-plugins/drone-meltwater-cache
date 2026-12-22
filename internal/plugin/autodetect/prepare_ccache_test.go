@@ -40,7 +40,7 @@ func Test_ccachePreparer_Paths(t *testing.T) {
 			for i := 0; i < 2; i++ {
 				got, err := newCcachePreparer().PrepareRepo(filepath.Join(root, "cmake"))
 				test.Ok(t, err)
-				test.Equals(t, tc.want, got)
+				test.Equals(t, filepath.Join(tc.want, "0"), got)
 			}
 			_, err := os.Stat(tc.want)
 			test.Assert(t, os.IsNotExist(err), "detection must not create the cache")
@@ -49,7 +49,7 @@ func Test_ccachePreparer_Paths(t *testing.T) {
 	t.Setenv("HARNESS_WORKSPACE", filepath.Join(root, "shared"))
 	p, err := newCcachePreparer().PrepareRepo(root)
 	test.Ok(t, err)
-	test.Equals(t, filepath.Join(root, "shared", ".cache", "ccache"), p)
+	test.Equals(t, filepath.Join(root, "shared", ".cache", "ccache", "0"), p)
 }
 
 func Test_ccachePreparer_ConfigUntouched(t *testing.T) {
@@ -64,8 +64,25 @@ func Test_ccachePreparer_ConfigUntouched(t *testing.T) {
 	test.Ok(t, err)
 	got, err := newCcachePreparer().PrepareRepo(root)
 	test.Ok(t, err)
-	test.Equals(t, cache, got)
+	test.Equals(t, filepath.Join(cache, "0"), got)
 	after, err := os.ReadFile("cache/ccache.conf")
 	test.Ok(t, err)
 	test.Equals(t, string(before), string(after))
+}
+
+// The root ccache.conf may hold remote-storage credentials and must never be
+// part of the archived paths; only the sixteen data shards are.
+func Test_ccachePreparer_RootConfigNeverArchived(t *testing.T) {
+	root := ccacheWorkspace(t)
+	t.Setenv("CCACHE_DIR", filepath.Join(root, "cache"))
+	first, err := newCcachePreparer().PrepareRepo(root)
+	test.Ok(t, err)
+	rest, err := ccacheAdditionalDirs(root)
+	test.Ok(t, err)
+	paths := append([]string{first}, rest...)
+	test.Equals(t, 16, len(paths))
+	for _, p := range paths {
+		test.Equals(t, filepath.Join(root, "cache"), filepath.Dir(p))
+		test.Assert(t, len(filepath.Base(p)) == 1, "only single-character shard dirs may be archived: %s", p)
+	}
 }

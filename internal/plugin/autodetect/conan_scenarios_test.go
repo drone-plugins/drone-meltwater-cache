@@ -55,17 +55,41 @@ func TestScenario_Conan_PrecedenceAndKeys(t *testing.T) {
 	conanWrite(t, filepath.Join(root, "conanfile.txt"), txt)
 	conanWrite(t, filepath.Join(root, "conanfile.py"), py)
 
-	_, tools, keyLock, err := DetectDirectoriesToCache(false)
+	// The recipe wins over conan.lock, and conanfile.txt wins over conanfile.py.
+	_, tools, keyTxt, err := DetectDirectoriesToCache(false)
 	test.Ok(t, err)
 	test.Equals(t, []string{"conan"}, tools)
-	test.Equals(t, conanMD5(lock), keyLock)
+	test.Equals(t, conanMD5(txt), keyTxt)
 
-	// Without conan.lock, conanfile.txt wins over conanfile.py.
 	root2 := conanWorkspace(t)
-	conanWrite(t, filepath.Join(root2, "conanfile.txt"), txt)
+	conanWrite(t, filepath.Join(root2, "conan.lock"), lock)
 	conanWrite(t, filepath.Join(root2, "conanfile.py"), py)
-	_, tools2, keyTxt, err := DetectDirectoriesToCache(false)
+	_, tools2, keyPy, err := DetectDirectoriesToCache(false)
 	test.Ok(t, err)
 	test.Equals(t, []string{"conan"}, tools2)
-	test.Equals(t, conanMD5(txt), keyTxt)
+	test.Equals(t, conanMD5(py), keyPy)
+
+	// A lockfile alone still detects Conan.
+	root3 := conanWorkspace(t)
+	conanWrite(t, filepath.Join(root3, "conan.lock"), lock)
+	_, tools3, keyLock, err := DetectDirectoriesToCache(false)
+	test.Ok(t, err)
+	test.Equals(t, []string{"conan"}, tools3)
+	test.Equals(t, conanMD5(lock), keyLock)
+}
+
+// A build that generates conan.lock (--lockfile-out, conan lock create) must
+// save under the key restore used, or every fresh checkout misses.
+func TestScenario_Conan_GeneratedLockfileKeepsKey(t *testing.T) {
+	root := conanWorkspace(t)
+	conanWrite(t, filepath.Join(root, "conanfile.txt"), "[requires]\nzlib/1.3.1\n")
+
+	_, _, restoreKey, err := DetectDirectoriesToCache(false)
+	test.Ok(t, err)
+
+	conanWrite(t, filepath.Join(root, "conan.lock"), `{"version":"0.5","requires":["zlib/1.3.1#abc"]}`)
+
+	_, _, saveKey, err := DetectDirectoriesToCache(false)
+	test.Ok(t, err)
+	test.Equals(t, restoreKey, saveKey)
 }

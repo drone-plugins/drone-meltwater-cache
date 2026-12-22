@@ -134,6 +134,7 @@ func (p *Plugin) Exec() error { // nolint:funlen
 						"msg", "CARGO_HOME environment variable is not set; Cargo defaults to ~/.cargo while cache is configured for <workspace>/.cache/cargo. Set CARGO_HOME to a workspace path (e.g. /harness/.cache/cargo) across all steps to avoid cache misses in build steps",
 					)
 				}
+				warnCacheEnv(p.logger, buildTools)
 			} else if pathOverridden {
 				p.logger.Log("msg", "using provided cache path") //nolint: errcheck
 			} else {

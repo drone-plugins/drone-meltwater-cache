@@ -90,7 +90,7 @@ The plugin automatically detects the presence of lock/manifest files and configu
 | **Cargo** | `Cargo.lock` | required `CARGO_HOME` shared across steps | `.cache/cargo/{registry/index,registry/cache,git/db}` | ✅ Read-only; excludes config and credentials |
 | **ccache** | `ccache.conf`, CMake ccache module (`cmake/ccache.cmake`), or `CMakeLists.txt` fallback | required `CCACHE_DIR` shared across steps | `.cache/ccache` | ✅ Read-only |
 | **vcpkg** | `vcpkg.json` (key adds `vcpkg-configuration.json`) / `vcpkg-configuration.json` | required `VCPKG_DEFAULT_BINARY_CACHE` shared across steps | `.cache/vcpkg` | Creates the binary cache directory on cold runs so vcpkg succeeds |
-| **Conan** | `conan.lock` / `conanfile.txt` / `conanfile.py` | required `CONAN_HOME` shared across steps | `.conan2/p` | ✅ Read-only; excludes `credentials.json`, `global.conf`, `remotes.json`, profiles |
+| **Conan** | `conanfile.txt` / `conanfile.py` / `conan.lock` | required `CONAN_HOME` shared across steps | `.conan2/p` | ✅ Read-only; excludes `credentials.json`, `global.conf`, `remotes.json`, profiles |
 
 #### iOS Build Tool Details
 
@@ -147,9 +147,15 @@ Compiler build artifacts (`target/`), sbt boot and launcher state (`.sbt/`), Ivy
   fallback, at the repository root or one directory level below (for example
   `cmake/`). `sccache` modules are not matched, and a standalone `Makefile`
   does not trigger `ccache`. `ccache.conf` wins over a CMake ccache module,
-  which wins over `CMakeLists.txt`. Other detected tools coexist.
-- **Cached paths:** `CCACHE_DIR` (fallback `<workspace>/.cache/ccache`). If
-  `ccache` is never invoked, the directory is absent and skipped on save (so
+  which wins over `CMakeLists.txt`. Other detected tools coexist. The
+  `CMakeLists.txt` fallback detects `ccache` even in repositories that never
+  invoke it (for example a Node.js repository with `native/CMakeLists.txt`);
+  that costs nothing on save, but because all detected tools share one cache
+  key, editing `CMakeLists.txt` refreshes every detected tool's cache.
+- **Cached paths:** only the sixteen data shards (`0`-`f`) under `CCACHE_DIR`
+  (fallback `<workspace>/.cache/ccache`). The root `ccache.conf`, which may hold
+  remote-storage credentials, and `tmp` are never archived or restored. If
+  `ccache` is never invoked, the shards are absent and skipped on save (so
   plain CMake repos that don't invoke ccache incur no archive overhead).
 - **Key:** MD5 of the selected detection file only. ccache validates the
   compiler, flags, sources and headers of every entry itself, so source edits keep
@@ -177,14 +183,23 @@ Native behavior is documented in the [ccache manual](https://ccache.dev/manual/l
 
 #### vcpkg & Conan (C/C++) Details
 
-- **vcpkg (`vcpkg`):** Detected from `vcpkg.json` (with `vcpkg-configuration.json`
-  included in the key when present) or standalone `vcpkg-configuration.json`.
-  Caches `VCPKG_DEFAULT_BINARY_CACHE` (fallback `<workspace>/.cache/vcpkg`) and
-  creates the directory on restore if absent so cold runs do not fail.
-- **Conan 2 (`conan`):** Detected from `conan.lock` (primary), `conanfile.txt`,
-  or `conanfile.py`. Caches only `<CONAN_HOME>/p` (fallback
+- **vcpkg (`vcpkg`):** Detected from `vcpkg.json` (with the
+  `vcpkg-configuration.json` beside it included in the key when present) or
+  standalone `vcpkg-configuration.json`. Caches `VCPKG_DEFAULT_BINARY_CACHE`
+  (fallback `<workspace>/.cache/vcpkg`) and creates the directory on restore if
+  absent so cold runs do not fail. vcpkg requires an absolute
+  `VCPKG_DEFAULT_BINARY_CACHE` that already exists; the plugin warns when it is
+  unset or relative.
+- **Conan 2 (`conan`):** Detected from `conanfile.txt`, `conanfile.py`, or
+  `conan.lock` alone. The key is the recipe, not the lockfile, so a build that
+  generates `conan.lock` (`--lockfile-out`, `conan lock create`) saves under the
+  key it restored. Caches only `<CONAN_HOME>/p` (fallback
   `<workspace>/.conan2/p`), excluding `credentials.json`, `global.conf`,
   `remotes.json` and profiles.
+- **Environment warnings:** like `CARGO_HOME` for Cargo, the plugin logs a
+  warning when `CCACHE_DIR`, `VCPKG_DEFAULT_BINARY_CACHE` or `CONAN_HOME` is
+  unset for a detected tool, since the build would otherwise write to the
+  tool's home-directory default and the cache would stay empty.
 
 #### Cargo (Rust) Details
 

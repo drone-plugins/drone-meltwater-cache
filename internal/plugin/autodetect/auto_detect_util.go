@@ -3,6 +3,7 @@ package autodetect
 import (
 	"crypto/md5" // #nosec
 	"encoding/hex"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -218,28 +219,32 @@ func detectDirectoriesToCache(skipPrepare, forceNpmPackageJSON bool) ([]string, 
 			additionalCacheDirs: cargoCacheDirs,
 		},
 		{
-			globToDetect: "ccache.conf",
-			tool:         "ccache",
-			preparer:     newCcachePreparer(),
+			globToDetect:        "ccache.conf",
+			tool:                "ccache",
+			preparer:            newCcachePreparer(),
+			additionalCacheDirs: ccacheAdditionalDirs,
 		},
 		// CMake ccache modules, matched case-insensitively: ccache.cmake, Ccache.cmake, CCache.cmake.
 		{
-			globToDetect: "[cC][cC][aA][cC][hH][eE].cmake",
-			tool:         "ccache",
-			preparer:     newCcachePreparer(),
+			globToDetect:        "[cC][cC][aA][cC][hH][eE].cmake",
+			tool:                "ccache",
+			preparer:            newCcachePreparer(),
+			additionalCacheDirs: ccacheAdditionalDirs,
 		},
 		// Prefixed modules such as EnableCcache.cmake or FindCCache.cmake; [^sS] keeps sccache modules out.
 		{
-			globToDetect: "*[^sS][cC][cC][aA][cC][hH][eE].cmake",
-			tool:         "ccache",
-			preparer:     newCcachePreparer(),
+			globToDetect:        "*[^sS][cC][cC][aA][cC][hH][eE].cmake",
+			tool:                "ccache",
+			preparer:            newCcachePreparer(),
+			additionalCacheDirs: ccacheAdditionalDirs,
 		},
 		// Fallback for plain CMake C/C++ repos that already invoke ccache via launcher or PATH without a ccache config/module.
 		// Generic task-runner files such as Makefile are intentionally excluded because non-C/C++ repos commonly use them.
 		{
-			globToDetect: "CMakeLists.txt",
-			tool:         "ccache",
-			preparer:     newCcachePreparer(),
+			globToDetect:        "CMakeLists.txt",
+			tool:                "ccache",
+			preparer:            newCcachePreparer(),
+			additionalCacheDirs: ccacheAdditionalDirs,
 		},
 		{
 			globToDetect:       "vcpkg.json",
@@ -252,11 +257,10 @@ func detectDirectoriesToCache(skipPrepare, forceNpmPackageJSON bool) ([]string, 
 			tool:         "vcpkg",
 			preparer:     newVcpkgPreparer(),
 		},
-		{
-			globToDetect: "conan.lock",
-			tool:         "conan",
-			preparer:     newConanPreparer(),
-		},
+		// Conan keys on the recipe, not conan.lock: builds often generate the
+		// lockfile (--lockfile-out, conan lock create), which would make restore and
+		// save compute different keys. Conan resolves packages by revision and
+		// package ID, so extra or older entries in a restored cache are harmless.
 		{
 			globToDetect: "conanfile.txt",
 			tool:         "conan",
@@ -264,6 +268,12 @@ func detectDirectoriesToCache(skipPrepare, forceNpmPackageJSON bool) ([]string, 
 		},
 		{
 			globToDetect: "conanfile.py",
+			tool:         "conan",
+			preparer:     newConanPreparer(),
+		},
+		// A lockfile alone (recipe elsewhere, e.g. passed with --requires) still detects Conan.
+		{
+			globToDetect: "conan.lock",
 			tool:         "conan",
 			preparer:     newConanPreparer(),
 		},
@@ -343,7 +353,9 @@ func detectDirectoriesToCache(skipPrepare, forceNpmPackageJSON bool) ([]string, 
 				buildToolsDetected = appendIfMissing(buildToolsDetected, supportedTool.tool)
 
 				if supportedTool.additionalHashGlob != "" {
-					additionalHash, _, err := hashFileOrNested(supportedTool.additionalHashGlob)
+					// Hash the companion file beside the selected detection file, so a
+					// nested manifest never picks up an unrelated root-level companion.
+					additionalHash, err := hashFileIfExist(filepath.Join(dir, supportedTool.additionalHashGlob))
 					if err != nil {
 						return nil, nil, "", err
 					}
@@ -449,6 +461,21 @@ func hashIfFileExistExcluding(glob string, blockers []string) (string, string, e
 	}
 
 	return calculateMd5FromFiles(eligible)
+}
+
+// hashFileIfExist hashes one exact path without glob expansion, so directory
+// names containing glob metacharacters are matched literally.
+func hashFileIfExist(path string) (string, error) {
+	info, err := os.Stat(path)
+	if errors.Is(err, os.ErrNotExist) || (err == nil && info.IsDir()) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+
+	hash, _, err := calculateMd5FromFiles([]string{path})
+	return hash, err
 }
 
 func hashIfFileExist(glob string) (string, string, error) {

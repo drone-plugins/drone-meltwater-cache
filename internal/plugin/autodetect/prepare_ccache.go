@@ -23,8 +23,27 @@ func ccacheRoot(dir string) (string, error) {
 	return resolveRepoPath(workspaceRoot(dir), filepath.Join(".cache", "ccache"))
 }
 
-// PrepareRepo returns the single CCACHE_DIR directory without pre-creating it,
-// so CMake repositories that do not invoke ccache skip uploading an empty cache.
+// Only archive ccache's hexadecimal data shards. The root ccache.conf may
+// contain remote-storage credentials and tmp is transient, so neither is
+// cached. The sixteen paths stay stable across restore and save, even when
+// some are absent, and the root is not pre-created so CMake repositories that
+// never invoke ccache upload nothing.
 func (*ccachePreparer) PrepareRepo(dir string) (string, error) {
-	return ccacheRoot(dir)
+	root, err := ccacheRoot(dir)
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(root, "0"), nil
+}
+
+func ccacheAdditionalDirs(dir string) ([]string, error) {
+	root, err := ccacheRoot(dir)
+	if err != nil {
+		return nil, err
+	}
+	var paths []string
+	for _, shard := range "123456789abcdef" {
+		paths = append(paths, filepath.Join(root, string(shard)))
+	}
+	return paths, nil
 }

@@ -71,3 +71,41 @@ func TestScenario_Vcpkg_Keys(t *testing.T) {
 	test.Ok(t, err)
 	test.Assert(t, key2 != key3, "changing vcpkg-configuration.json must change key")
 }
+
+// A nested manifest keys on the vcpkg-configuration.json beside it, which is
+// the one vcpkg reads, never on an unrelated root-level configuration.
+func TestScenario_Vcpkg_NestedManifestUsesSiblingConfig(t *testing.T) {
+	root := vcpkgWorkspace(t)
+	manifest := `{"dependencies":["fmt"]}`
+	vcpkgWrite(t, filepath.Join(root, "cpp", "vcpkg.json"), manifest)
+	vcpkgWrite(t, filepath.Join(root, "cpp", "vcpkg-configuration.json"), `{"baseline":"a"}`)
+	vcpkgWrite(t, filepath.Join(root, "vcpkg-configuration.json"), `{"root":"a"}`)
+
+	_, tools, key1, err := DetectDirectoriesToCache(false)
+	test.Ok(t, err)
+	test.Equals(t, []string{"vcpkg"}, tools)
+	test.Equals(t, vcpkgMD5(`{"baseline":"a"}`)+vcpkgMD5(manifest), key1)
+
+	vcpkgWrite(t, filepath.Join(root, "vcpkg-configuration.json"), `{"root":"b"}`)
+	_, _, key2, err := DetectDirectoriesToCache(false)
+	test.Ok(t, err)
+	test.Equals(t, key1, key2)
+
+	vcpkgWrite(t, filepath.Join(root, "cpp", "vcpkg-configuration.json"), `{"baseline":"b"}`)
+	_, _, key3, err := DetectDirectoriesToCache(false)
+	test.Ok(t, err)
+	test.Assert(t, key2 != key3, "changing the sibling vcpkg-configuration.json must change key")
+}
+
+// Without a sibling configuration the key is the manifest alone, even when
+// another directory holds a vcpkg-configuration.json.
+func TestScenario_Vcpkg_NestedManifestIgnoresRootConfig(t *testing.T) {
+	root := vcpkgWorkspace(t)
+	manifest := `{"dependencies":["zlib"]}`
+	vcpkgWrite(t, filepath.Join(root, "cpp", "vcpkg.json"), manifest)
+	vcpkgWrite(t, filepath.Join(root, "vcpkg-configuration.json"), `{"root":"a"}`)
+
+	_, _, key, err := DetectDirectoriesToCache(false)
+	test.Ok(t, err)
+	test.Equals(t, vcpkgMD5(manifest), key)
+}

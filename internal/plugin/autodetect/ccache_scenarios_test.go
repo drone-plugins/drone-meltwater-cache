@@ -53,7 +53,7 @@ func TestScenario_Ccache_Detection(t *testing.T) {
 				return
 			}
 			test.Equals(t, []string{"ccache"}, tools)
-			test.Equals(t, []string{filepath.Join(root, ".cache", "ccache")}, dirs)
+			test.Equals(t, ccacheShardDirs(root), dirs)
 			test.Equals(t, fmt.Sprintf("%x", md5.Sum([]byte(fmt.Sprintf("signal-%d", tc.selected)))), key)
 		})
 	}
@@ -101,7 +101,7 @@ func TestScenario_Ccache_Mixed(t *testing.T) {
 	mixedDirs, mixedTools, key, err := DetectDirectoriesToCache(false)
 	test.Ok(t, err)
 	test.Equals(t, append(tools, "ccache"), mixedTools)
-	test.Equals(t, append(dirs, filepath.Join(root, ".cache", "ccache")), mixedDirs)
+	test.Equals(t, append(dirs, ccacheShardDirs(root)...), mixedDirs)
 	test.Equals(t, baseline+fmt.Sprintf("%x", md5.Sum([]byte("signal"))), key)
 }
 
@@ -129,4 +129,14 @@ func TestScenario_Ccache_GolangWithMakefileDoesNotTriggerCcache(t *testing.T) {
 	test.Equals(t, baselineTools, tools)
 	test.Equals(t, baselineDirs, dirs)
 	test.Equals(t, baselineKey, key)
+}
+
+// ccacheShardDirs lists the sixteen data shards archived under the ccache root;
+// the root itself (ccache.conf, tmp) is deliberately not archived.
+func ccacheShardDirs(root string) []string {
+	var dirs []string
+	for _, shard := range "0123456789abcdef" {
+		dirs = append(dirs, filepath.Join(root, ".cache", "ccache", string(shard)))
+	}
+	return dirs
 }
