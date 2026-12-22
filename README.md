@@ -139,67 +139,17 @@ The plugin caches only Coursier dependency downloads under `COURSIER_CACHE`:
 
 Compiler build artifacts (`target/`), sbt boot and launcher state (`.sbt/`), Ivy repositories (`.ivy2/`), and credentials (`credentials.sbt`) are strictly excluded.
 
-#### ccache Compiler Cache Details
+#### C/C++ (ccache, vcpkg, Conan) Details
 
-- **Detection:** `ccache.conf`, a CMake module whose name ends in `ccache.cmake`
-  in any letter case (`ccache.cmake`, `Ccache.cmake`, `CCache.cmake`,
-  `EnableCcache.cmake`, `FindCCache.cmake`, ...), or `CMakeLists.txt` as
-  fallback, at the repository root or one directory level below (for example
-  `cmake/`). `sccache` modules are not matched, and a standalone `Makefile`
-  does not trigger `ccache`. `ccache.conf` wins over a CMake ccache module,
-  which wins over `CMakeLists.txt`. Other detected tools coexist. The
-  `CMakeLists.txt` fallback detects `ccache` even in repositories that never
-  invoke it (for example a Node.js repository with `native/CMakeLists.txt`);
-  that costs nothing on save, but because all detected tools share one cache
-  key, editing `CMakeLists.txt` refreshes every detected tool's cache.
-- **Cached paths:** only the sixteen data shards (`0`-`f`) under `CCACHE_DIR`
-  (fallback `<workspace>/.cache/ccache`). The root `ccache.conf`, which may hold
-  remote-storage credentials, and `tmp` are never archived or restored. If
-  `ccache` is never invoked, the shards are absent and skipped on save (so
-  plain CMake repos that don't invoke ccache incur no archive overhead).
-- **Key:** MD5 of the selected detection file only. ccache validates the
-  compiler, flags, sources and headers of every entry itself, so source edits keep
-  the same archive and simply refresh it on save (`override` is on by default).
-- **Build environment:** `CCACHE_DIR` must point at the shared workspace for
-  restore, build and save, and `CCACHE_BASEDIR` normalizes workspace paths;
-  harness-core injects both (`/harness/.cache/ccache` and `/harness`) when Cache
-  Intelligence is enabled. ccache's default `max_size` of 5 GiB bounds the cache;
-  set `CCACHE_MAXSIZE` or `max_size` to lower it. The plugin does not install
-  ccache or wrap compilers: the build must use ccache, for example with
-  `-DCMAKE_<LANG>_COMPILER_LAUNCHER=ccache` or the project's own option
-  (`-DENABLE_CCACHE=ON`).
-- **Configuration compatibility:** with `CCACHE_DIR` set, ccache reads its
-  configuration from `$CCACHE_DIR/ccache.conf` unless `CCACHE_CONFIGPATH` is set;
-  keep existing settings with `CCACHE_CONFIGPATH` or `CCACHE_*` variables. A
-  repository `ccache.conf` is a detection signal and is not loaded automatically.
-- **Validation:** Linux, ccache 4.9.1, GCC 13 and CMake 3.28 against
-  herbstluftwm v0.9.5 (`cmake/ccache.cmake`), GEOS 3.13.0 (`cmake/Ccache.cmake`)
-  and fmt 11.1.4 (with a `ccache.conf`): a fresh checkout restored the cache and
-  every compilation was a ccache hit.
-  Native Windows and macOS builds are not validated. Use trusted storage, since
-  the archive holds compiler output.
+**ccache:** `ccache.conf`, a CMake `*ccache.cmake` module (`sccache` excluded), or `CMakeLists.txt` as fallback detects ccache at the repository root or one directory level below; a `Makefile` alone does not. The cache key is the checksum of the detection file. Only the sixteen data shards (`0`-`f`) under `CCACHE_DIR` are cached; the root `ccache.conf` (which may hold remote-storage credentials) and `tmp` are never archived or restored.
+
+**vcpkg:** `vcpkg.json` (key adds `vcpkg-configuration.json` beside it) or a standalone `vcpkg-configuration.json` detects vcpkg. Caches `VCPKG_DEFAULT_BINARY_CACHE` and creates it on restore if missing. vcpkg requires an absolute path.
+
+**Conan 2:** `conanfile.txt`, `conanfile.py` or `conan.lock` detects Conan. The key is the recipe rather than the lockfile, so a build that generates `conan.lock` still saves under the key it restored. Only `<CONAN_HOME>/p` is cached; `credentials.json`, `global.conf`, `remotes.json` and profiles are excluded.
+
+**Build environment:** Set `CCACHE_DIR=/harness/.cache/ccache`, `VCPKG_DEFAULT_BINARY_CACHE=/harness/.cache/vcpkg` and `CONAN_HOME=/harness/.conan2` (or the `<workspace>` equivalents on non-containerized runners) in restore, build and save steps; Harness Cache Intelligence injects them. The plugin does not install ccache or wrap compilers, so the build must use it, for example with `-DCMAKE_<LANG>_COMPILER_LAUNCHER=ccache`. Linux only is validated. Use trusted storage, since the archives hold build output.
 
 Native behavior is documented in the [ccache manual](https://ccache.dev/manual/latest.html).
-
-#### vcpkg & Conan (C/C++) Details
-
-- **vcpkg (`vcpkg`):** Detected from `vcpkg.json` (with the
-  `vcpkg-configuration.json` beside it included in the key when present) or
-  standalone `vcpkg-configuration.json`. Caches `VCPKG_DEFAULT_BINARY_CACHE`
-  (fallback `<workspace>/.cache/vcpkg`) and creates the directory on restore if
-  absent so cold runs do not fail. vcpkg requires an absolute
-  `VCPKG_DEFAULT_BINARY_CACHE` that already exists; the plugin warns when it is
-  unset or relative.
-- **Conan 2 (`conan`):** Detected from `conanfile.txt`, `conanfile.py`, or
-  `conan.lock` alone. The key is the recipe, not the lockfile, so a build that
-  generates `conan.lock` (`--lockfile-out`, `conan lock create`) saves under the
-  key it restored. Caches only `<CONAN_HOME>/p` (fallback
-  `<workspace>/.conan2/p`), excluding `credentials.json`, `global.conf`,
-  `remotes.json` and profiles.
-- **Environment warnings:** like `CARGO_HOME` for Cargo, the plugin logs a
-  warning when `CCACHE_DIR`, `VCPKG_DEFAULT_BINARY_CACHE` or `CONAN_HOME` is
-  unset for a detected tool, since the build would otherwise write to the
-  tool's home-directory default and the cache would stay empty.
 
 #### Cargo (Rust) Details
 
