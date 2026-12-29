@@ -1,0 +1,47 @@
+.github/workflows/windows-tests.yml
+  human 1-44
+  91ad246b-ec4d-41be-b421-5061d59fb6dc 5-7
+---
+{
+  "attestations": [
+    {
+      "entries": [
+        {
+          "accepted_lines": 0,
+          "added_lines": 0,
+          "deleted_lines": 44,
+          "hash": "human",
+          "lines": "1-44",
+          "overridden_lines": 0
+        },
+        {
+          "accepted_lines": 0,
+          "added_lines": 0,
+          "deleted_lines": 3,
+          "hash": "91ad246b-ec4d-41be-b421-5061d59fb6dc",
+          "lines": "5-7",
+          "overridden_lines": 0
+        }
+      ],
+      "file": ".github/workflows/windows-tests.yml"
+    }
+  ],
+  "base_commit_sha": "fec3a5797aee8a137bf4d5ea5dfe3761f5e57e06",
+  "branch": "CI-26823-windows-validation",
+  "commit_sha": "7b1dbc1918f5e1c053b9ddb1da7c2f58a49276fb",
+  "commit_time": "2026-12-29T12:47:25+05:30",
+  "commit_type": "direct_commit",
+  "harness_aidlc_version": "1.4.39",
+  "prompts": {
+    "human": {
+      "accepted_lines": 0,
+      "agent_id": null,
+      "human_author": "satyakota04 <satyakiran.kota@harness.io>",
+      "overriden_lines": 0,
+      "total_additions": 0,
+      "total_deletions": 44
+    }
+  },
+  "repo": "https://github.com/drone-plugins/drone-meltwater-cache",
+  "schema_version": "authorship/3.0.0"
+}
