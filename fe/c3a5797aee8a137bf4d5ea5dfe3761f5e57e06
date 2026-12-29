@@ -1,0 +1,22 @@
+.github/workflows/windows-tests.yml
+  91ad246b-ec4d-41be-b421-5061d59fb6dc 5-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fec3a5797aee8a137bf4d5ea5dfe3761f5e57e06",
+  "prompts": {
+    "613d2f7f87f335d6": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "91ad246b-ec4d-41be-b421-5061d59fb6dc",
+        "model": "unknown"
+      },
+      "human_author": "satyakota04 <satyakiran.kota@harness.io>",
+      "total_additions": 5,
+      "total_deletions": 0,
+      "accepted_lines": 0,
+      "overriden_lines": 0
+    }
+  }
+}
