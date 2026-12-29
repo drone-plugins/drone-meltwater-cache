@@ -1,0 +1,116 @@
+.github/workflows/windows-tests.yml
+  91ad246b-ec4d-41be-b421-5061d59fb6dc 1-41
+archive/tar/tar_test.go
+  e7b7c5c8-c2fe-4304-a90f-a2a17c5b6942 579-580
+  human 4,12,581-595
+archive/tar/tar_windows_test.go
+  91ad246b-ec4d-41be-b421-5061d59fb6dc 1-92
+archive/tar/tar.go
+  human 79-85
+---
+{
+  "attestations": [
+    {
+      "entries": [
+        {
+          "accepted_lines": 41,
+          "added_lines": 41,
+          "deleted_lines": 0,
+          "hash": "91ad246b-ec4d-41be-b421-5061d59fb6dc",
+          "lines": "1-41",
+          "overridden_lines": 0
+        }
+      ],
+      "file": ".github/workflows/windows-tests.yml"
+    },
+    {
+      "entries": [
+        {
+          "accepted_lines": 2,
+          "added_lines": 2,
+          "deleted_lines": 0,
+          "hash": "e7b7c5c8-c2fe-4304-a90f-a2a17c5b6942",
+          "lines": "579-580",
+          "overridden_lines": 0
+        },
+        {
+          "accepted_lines": 17,
+          "added_lines": 17,
+          "deleted_lines": 0,
+          "hash": "human",
+          "lines": "4,12,581-595",
+          "overridden_lines": 0
+        }
+      ],
+      "file": "archive/tar/tar_test.go"
+    },
+    {
+      "entries": [
+        {
+          "accepted_lines": 92,
+          "added_lines": 92,
+          "deleted_lines": 0,
+          "hash": "91ad246b-ec4d-41be-b421-5061d59fb6dc",
+          "lines": "1-92",
+          "overridden_lines": 0
+        }
+      ],
+      "file": "archive/tar/tar_windows_test.go"
+    },
+    {
+      "entries": [
+        {
+          "accepted_lines": 7,
+          "added_lines": 7,
+          "deleted_lines": 0,
+          "hash": "human",
+          "lines": "79-85",
+          "overridden_lines": 0
+        }
+      ],
+      "file": "archive/tar/tar.go"
+    }
+  ],
+  "base_commit_sha": "f24ef248f8e37e53a2f6524ff9048b46dfb9a19e",
+  "branch": "CI-26823-windows-validation",
+  "commit_sha": "cf2b1cbe4f6a6d0c9e6410c2ba3c919884606018",
+  "commit_time": "2026-12-29T12:46:03+05:30",
+  "commit_type": "direct_commit",
+  "harness_aidlc_version": "1.4.39",
+  "prompts": {
+    "91ad246b-ec4d-41be-b421-5061d59fb6dc": {
+      "accepted_lines": 133,
+      "agent_id": {
+        "id": "91ad246b-ec4d-41be-b421-5061d59fb6dc",
+        "model": "unknown",
+        "tool": "cursor"
+      },
+      "human_author": "satyakota04 <satyakiran.kota@harness.io>",
+      "overriden_lines": 0,
+      "total_additions": 133,
+      "total_deletions": 0
+    },
+    "e7b7c5c8-c2fe-4304-a90f-a2a17c5b6942": {
+      "accepted_lines": 2,
+      "agent_id": {
+        "id": "e7b7c5c8-c2fe-4304-a90f-a2a17c5b6942",
+        "model": "unknown",
+        "tool": "cursor"
+      },
+      "human_author": "satyakota04 <satyakiran.kota@harness.io>",
+      "overriden_lines": 0,
+      "total_additions": 2,
+      "total_deletions": 0
+    },
+    "human": {
+      "accepted_lines": 24,
+      "agent_id": null,
+      "human_author": "satyakota04 <satyakiran.kota@harness.io>",
+      "overriden_lines": 0,
+      "total_additions": 24,
+      "total_deletions": 0
+    }
+  },
+  "repo": "https://github.com/drone-plugins/drone-meltwater-cache",
+  "schema_version": "authorship/3.0.0"
+}
