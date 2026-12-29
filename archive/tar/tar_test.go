@@ -1,6 +1,7 @@
 package tar
 
 import (
+	"archive/tar"
 	"bytes"
 	"io"
 	"io/ioutil"
@@ -8,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/meltwater/drone-cache/test"
 
@@ -573,4 +575,21 @@ func TestExtractDirectoryWithDotSlashPath(t *testing.T) {
 
 	_, err = os.Stat("mydir/mydir")
 	test.Assert(t, os.IsNotExist(err), "archive root was nested inside itself")
+}
+
+type irregularInfo struct{}
+
+func (irregularInfo) Name() string       { return "payfabric.components" }
+func (irregularInfo) Size() int64        { return 0 }
+func (irregularInfo) Mode() os.FileMode  { return os.ModeIrregular | 0666 }
+func (irregularInfo) ModTime() time.Time { return time.Time{} }
+func (irregularInfo) IsDir() bool        { return false }
+func (irregularInfo) Sys() interface{}   { return nil }
+
+// Windows junctions/reparse points are reported as ModeIrregular; they must be skipped, not abort the save.
+func TestWriteToArchiveSkipsIrregular(t *testing.T) {
+	var written int64
+	fn := writeToArchive(tar.NewWriter(io.Discard), "", false, false, &written, false, log.NewNopLogger())
+
+	test.Ok(t, fn(`C:\tmp\node_modules\payfabric.components`, irregularInfo{}, nil))
 }
