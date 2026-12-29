@@ -76,6 +76,13 @@ func writeToArchive(tw *tar.Writer, root string, skipSymlinks bool, preserve boo
 			return errors.New("no file info")
 		}
 
+		// ponytail: Windows junctions/reparse points show up as ModeIrregular and tar can't
+		// represent them; skip instead of failing the whole save.
+		if fi.Mode()&os.ModeIrregular != 0 {
+			level.Warn(logger).Log("msg", "skipping irregular file (e.g. Windows junction)", "path", path) //nolint: errcheck
+			return nil
+		}
+
 		// Create header for Regular files and Directories
 		h, err := tar.FileInfoHeader(fi, fi.Name())
 		if err != nil {
@@ -238,8 +245,12 @@ func (a *Archive) Extract(dst string, r io.Reader) (int64, error) {
 			continue
 		}
 
+		cleanDst := filepath.Clean(dst)
+		cleanName := filepath.Clean(h.Name)
+		isWithinDst := cleanName == cleanDst || strings.HasPrefix(cleanName, cleanDst+string(os.PathSeparator))
+
 		var target string
-		if dst == h.Name || filepath.IsAbs(h.Name) {
+		if isWithinDst || filepath.IsAbs(h.Name) {
 			if os.Getenv("DRONE_STAGE_TYPE") == "DOCKER" {
 				target = convertHarnessPath(h.Name)
 			}

@@ -1,12 +1,15 @@
 package tar
 
 import (
+	"archive/tar"
+	"bytes"
 	"io"
 	"io/ioutil"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/meltwater/drone-cache/test"
 
@@ -507,4 +510,86 @@ func TestExtractTarget(t *testing.T) {
 
 	_, err = extractTarget(dst, "foo/../../outside")
 	test.NotOk(t, err)
+}
+
+func TestExtractSingleFileWithDotSlashPath(t *testing.T) {
+	t.Chdir(t.TempDir())
+
+	const (
+		name    = "myfile2.txt"
+		content = "hello\n"
+	)
+
+	test.Ok(t, os.WriteFile(name, []byte(content), 0644))
+
+	a := New(log.NewNopLogger(), ".", true, false)
+	var buf bytes.Buffer
+	_, err := a.Create([]string{name}, &buf, true)
+	test.Ok(t, err)
+	test.Ok(t, os.Remove(name))
+
+	_, err = a.Extract("./"+name, &buf)
+	test.Ok(t, err)
+
+	info, err := os.Stat(name)
+	test.Ok(t, err)
+	test.Assert(t, info.Mode().IsRegular(), "restored path is not a regular file: %s", info.Mode())
+
+	got, err := os.ReadFile(name)
+	test.Ok(t, err)
+	test.Equals(t, content, string(got))
+}
+
+func TestExtractDirectoryWithDotSlashPath(t *testing.T) {
+	t.Chdir(t.TempDir())
+
+	files := map[string]string{
+		"mydir/alpha.txt":        "alpha\n",
+		"mydir/beta.txt":         "beta\n",
+		"mydir/nested/gamma.txt": "gamma\n",
+	}
+
+	test.Ok(t, os.MkdirAll("mydir/nested", 0755))
+	for name, content := range files {
+		test.Ok(t, os.WriteFile(name, []byte(content), 0644))
+	}
+
+	a := New(log.NewNopLogger(), ".", true, false)
+	var buf bytes.Buffer
+	_, err := a.Create([]string{"mydir"}, &buf, true)
+	test.Ok(t, err)
+	test.Ok(t, os.RemoveAll("mydir"))
+
+	_, err = a.Extract("./mydir", &buf)
+	test.Ok(t, err)
+
+	for name, content := range files {
+		info, err := os.Stat(name)
+		test.Ok(t, err)
+		test.Assert(t, info.Mode().IsRegular(), "restored path is not a regular file: %s", name)
+
+		got, err := os.ReadFile(name)
+		test.Ok(t, err)
+		test.Equals(t, content, string(got))
+	}
+
+	_, err = os.Stat("mydir/mydir")
+	test.Assert(t, os.IsNotExist(err), "archive root was nested inside itself")
+}
+
+type irregularInfo struct{}
+
+func (irregularInfo) Name() string       { return "payfabric.components" }
+func (irregularInfo) Size() int64        { return 0 }
+func (irregularInfo) Mode() os.FileMode  { return os.ModeIrregular | 0666 }
+func (irregularInfo) ModTime() time.Time { return time.Time{} }
+func (irregularInfo) IsDir() bool        { return false }
+func (irregularInfo) Sys() interface{}   { return nil }
+
+// Windows junctions/reparse points are reported as ModeIrregular; they must be skipped, not abort the save.
+func TestWriteToArchiveSkipsIrregular(t *testing.T) {
+	var written int64
+	fn := writeToArchive(tar.NewWriter(io.Discard), "", false, false, &written, false, log.NewNopLogger())
+
+	test.Ok(t, fn(`C:\tmp\node_modules\payfabric.components`, irregularInfo{}, nil))
 }
