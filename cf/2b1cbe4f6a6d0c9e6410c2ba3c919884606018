@@ -1,0 +1,39 @@
+archive/tar/tar_test.go
+  e7b7c5c8-c2fe-4304-a90f-a2a17c5b6942 579-580
+  e7b7c5c8-c2fe-4304-a90f-a2a17c5b6942 581-583
+.github/workflows/windows-tests.yml
+  91ad246b-ec4d-41be-b421-5061d59fb6dc 1-41
+archive/tar/tar_windows_test.go
+  91ad246b-ec4d-41be-b421-5061d59fb6dc 1-92
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cf2b1cbe4f6a6d0c9e6410c2ba3c919884606018",
+  "prompts": {
+    "613d2f7f87f335d6": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "91ad246b-ec4d-41be-b421-5061d59fb6dc",
+        "model": "unknown"
+      },
+      "human_author": "satyakota04 <satyakiran.kota@harness.io>",
+      "total_additions": 133,
+      "total_deletions": 0,
+      "accepted_lines": 0,
+      "overriden_lines": 0
+    },
+    "e7b7c5c8-c2fe-4304-a90f-a2a17c5b6942": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "e7b7c5c8-c2fe-4304-a90f-a2a17c5b6942",
+        "model": "unknown"
+      },
+      "human_author": "satyakota04 <satyakiran.kota@harness.io>",
+      "total_additions": 0,
+      "total_deletions": 0,
+      "accepted_lines": 2,
+      "overriden_lines": 0
+    }
+  }
+}
