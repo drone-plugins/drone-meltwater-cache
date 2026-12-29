@@ -1,0 +1,83 @@
+archive/tar/tar.go
+  e7b7c5c8-c2fe-4304-a90f-a2a17c5b6942 241-243,246
+  human 244
+archive/tar/tar_test.go
+  e7b7c5c8-c2fe-4304-a90f-a2a17c5b6942 541-542,544,548-576
+  human 540,543,545-547
+---
+{
+  "attestations": [
+    {
+      "entries": [
+        {
+          "accepted_lines": 4,
+          "added_lines": 5,
+          "deleted_lines": 0,
+          "hash": "e7b7c5c8-c2fe-4304-a90f-a2a17c5b6942",
+          "lines": "241-243,246",
+          "overridden_lines": 0
+        },
+        {
+          "accepted_lines": 1,
+          "added_lines": 1,
+          "deleted_lines": 1,
+          "hash": "human",
+          "lines": "244",
+          "overridden_lines": 0
+        }
+      ],
+      "file": "archive/tar/tar.go"
+    },
+    {
+      "entries": [
+        {
+          "accepted_lines": 32,
+          "added_lines": 37,
+          "deleted_lines": 0,
+          "hash": "e7b7c5c8-c2fe-4304-a90f-a2a17c5b6942",
+          "lines": "541-542,544,548-576",
+          "overridden_lines": 0
+        },
+        {
+          "accepted_lines": 5,
+          "added_lines": 5,
+          "deleted_lines": 0,
+          "hash": "human",
+          "lines": "540,543,545-547",
+          "overridden_lines": 0
+        }
+      ],
+      "file": "archive/tar/tar_test.go"
+    }
+  ],
+  "base_commit_sha": "9f1f7a5354a63b785e197c06a0bc444d52adeb44",
+  "branch": "CI-26823-dot-slash-cache-restore",
+  "commit_sha": "f24ef248f8e37e53a2f6524ff9048b46dfb9a19e",
+  "commit_time": "2026-12-17T01:51:38+05:30",
+  "commit_type": "rebase",
+  "harness_aidlc_version": "1.4.39",
+  "prompts": {
+    "e7b7c5c8-c2fe-4304-a90f-a2a17c5b6942": {
+      "accepted_lines": 36,
+      "agent_id": {
+        "id": "e7b7c5c8-c2fe-4304-a90f-a2a17c5b6942",
+        "model": "unknown",
+        "tool": "cursor"
+      },
+      "human_author": "satyakota04 <satyakiran.kota@harness.io>",
+      "overriden_lines": 0,
+      "total_additions": 42,
+      "total_deletions": 0
+    },
+    "human": {
+      "accepted_lines": 6,
+      "agent_id": null,
+      "human_author": "satyakota04 <satyakiran.kota@harness.io>",
+      "overriden_lines": 0,
+      "total_additions": 6,
+      "total_deletions": 1
+    }
+  },
+  "repo": "https://github.com/drone-plugins/drone-meltwater-cache",
+  "schema_version": "authorship/3.0.0"
+}
