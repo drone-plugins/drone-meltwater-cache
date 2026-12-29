@@ -442,6 +442,11 @@ func TestConvertHarnessPath(t *testing.T) {
 			expected: filepath.Join(testWorkspace, ".gradle/caches"),
 		},
 		{
+			name:     "windows lowercase drive letter backslash path",
+			input:    `c:\tmp\harness\Q3Nw_r3JS7OQRWJh9RzqQw\.m2\repository`,
+			expected: filepath.Join(testWorkspace, ".m2", "repository"),
+		},
+		{
 			name:     "windows harness workspace path with nested directories",
 			input:    "C:/tmp/harness/abc123def456/.m2/repository/com/example",
 			expected: filepath.Join(testWorkspace, ".m2/repository/com/example"),

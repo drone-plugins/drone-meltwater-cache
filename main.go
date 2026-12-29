@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	stdlog "log"
 	"os"
@@ -830,6 +831,11 @@ func run(c *cli.Context) error {
 
 		SkipSymlinks:     c.Bool("skip-symlinks"),
 		PreserveMetadata: c.Bool("preserve-metadata"),
+	}
+
+	// K8s default_identity: mint the GCS federation token through hcli. No-op for every other backend and infra.
+	if err := resolveGCSWorkloadIdentityFromEnv(context.Background(), plg.Config.Backend, &plg.Config.GCS); err != nil {
+		return err
 	}
 
 	err := plg.Exec()

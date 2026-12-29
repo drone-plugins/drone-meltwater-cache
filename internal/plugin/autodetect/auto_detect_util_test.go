@@ -1371,6 +1371,34 @@ func TestDetectDirectoriesToCacheIOSLockWithoutManifest(t *testing.T) {
 	}
 }
 
+// A nested manifest keys on the lockfile beside it, never on a root-level one.
+func TestDetectDirectoriesToCacheNestedManifestUsesSiblingLock(t *testing.T) {
+	for _, tc := range []struct{ manifest, lock string }{
+		{"Gemfile", "Gemfile.lock"},
+		{"Podfile", "Podfile.lock"},
+		{"Package.swift", "Package.resolved"},
+	} {
+		t.Run(tc.manifest, func(t *testing.T) {
+			withGOOS(t, "linux")
+			inTempRepo(t)
+			test.Ok(t, os.MkdirAll("ios", 0755))
+
+			writeRepoFile(t, filepath.Join("ios", tc.manifest), testFileContent)
+			writeRepoFile(t, tc.lock, testFileContent2)
+
+			_, _, key, err := DetectDirectoriesToCache(false)
+			test.Ok(t, err)
+			test.Equals(t, hashOfContent1, key)
+
+			writeRepoFile(t, filepath.Join("ios", tc.lock), testFileContent2)
+
+			_, _, keyWithLock, err := DetectDirectoriesToCache(false)
+			test.Ok(t, err)
+			test.Equals(t, hashOfContent2+hashOfContent1, keyWithLock)
+		})
+	}
+}
+
 func TestDetectDirectoriesToCacheCocoapodsCPCacheDir(t *testing.T) {
 	for _, osName := range []string{"linux", "darwin"} {
 		t.Run(osName, func(t *testing.T) {

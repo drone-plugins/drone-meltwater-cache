@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Fixed
+
+- [#224](https://github.com/drone-plugins/drone-meltwater-cache/issues/224) Fix Windows cache restore discovery for forward-slash remote object keys, with backward compatibility for legacy backslash keys and explicit restore paths.
+- [#224](https://github.com/drone-plugins/drone-meltwater-cache/issues/224) Prefer canonical forward-slash Windows cache objects over legacy duplicates regardless of storage listing order, preventing stale cache restoration.
+
 - [#72](https://github.com/drone-plugins/drone-meltwater-cache/pull/72) Fixed inputs for Azure
 - [#133](https://github.com/meltwater/drone-cache/pull/133) bacnkend/s3: Fixed Anonymous Credentials Error on public buckets. 
   - Fixes [#132](https://github.com/meltwater/drone-cache/issues/132)
@@ -16,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Fix .NET autodetect caching breaking `dotnet publish` with `NETSDK1152` for Web/Blazor projects that reference each other: write one root `nuget.config` (excluded from git) instead of one per project. An existing `nuget.config` is never modified; when it does not set `globalPackagesFolder`, .NET caching is skipped with a warning unless `NUGET_PACKAGES` is set. See README .NET details.
+- Add ccache, vcpkg and Conan 2 autodetect caching for C/C++: ccache (`ccache.conf`, CMake ccache modules, or `CMakeLists.txt` fallback; `CCACHE_DIR`, archiving only the data shards so `ccache.conf` credentials are never cached), vcpkg (`vcpkg.json`/`vcpkg-configuration.json`, `VCPKG_DEFAULT_BINARY_CACHE`), and Conan 2 (`conanfile.txt`/`conanfile.py`, or `conan.lock` alone; `<CONAN_HOME>/p` excluding credentials and config). See README details (CI-25879, CI-26396).
+- Fix autodetect cache keys for nested manifests: the companion key file (`vcpkg-configuration.json`, `Gemfile.lock`, `Podfile.lock`, `Package.resolved`, `package.json`, `project/build.properties`) is now read from the detected manifest's directory instead of the first match anywhere. Keys for root-level manifests with a root-level companion are unchanged.
 - Add pnpm and Bun autodetect caching using `pnpm-lock.yaml` and `bun.lock` / `bun.lockb`, plus `node_modules`. The store and cache come from the shared `pnpm_config_store_dir` / `npm_config_store_dir` and `BUN_INSTALL_CACHE_DIR` environment; no project config is written. Bun's default cache is `node_modules/.cache/bun`, so `eslint .` and `prettier --check .` skip it and it ships inside the `node_modules` archive. See README JavaScript details.
 - Fix Yarn Berry (v2+) caching: cache `.yarn/cache` and `.yarn/install-state.gz` instead of all of `.yarn`, and stop writing `.yarnrc` / `.yarnrc.yaml`, which Berry never read. Requires the shared `YARN_ENABLE_GLOBAL_CACHE=false` environment. Yarn 1 is unchanged.
 - Add sbt autodetect download caching using `build.sbt.lock` (primary) and `build.sbt` (fallback) via the shared `COURSIER_CACHE` environment. Cache Coursier HTTPS downloads only; exclude build output, bootstrap state and credentials. See README sbt details.
